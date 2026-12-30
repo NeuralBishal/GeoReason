@@ -109,12 +109,31 @@ class Config:
     # =====================================================
 
     GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
-    GROQ_MODEL = os.getenv("GROQ_MODEL", "")
+
+    GROQ_MODEL = os.getenv(
+        "GROQ_MODEL",
+        "qwen/qwen3.8-27b"
+    )
+
+    GROQ_REASONING_MODEL = os.getenv(
+        "GROQ_REASONING_MODEL",
+        "openai/gpt-oss-120b"
+    )
+
+    ENABLE_ADVANCED_REASONING = (
+        os.getenv(
+            "ENABLE_ADVANCED_REASONING",
+            "false"
+        ).lower() == "true"
+    )
 
     VLM_TEMPERATURE = 0.2
+
     VLM_MAX_TOKENS = 1024
 
-    ENABLE_VQA = bool(GROQ_API_KEY and GROQ_MODEL)
+    ENABLE_VQA = bool(
+        GROQ_API_KEY and GROQ_MODEL
+    )
 
     # =====================================================
     # DIRECTORY INITIALIZATION
