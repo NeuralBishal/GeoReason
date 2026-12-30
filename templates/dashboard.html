@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>{{ app_name }} | System Status</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            background: #07111f;
+            color: #e2e8f0;
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            width: min(680px, 92%);
+            padding: 42px;
+            border-radius: 20px;
+            background: #0e1c2d;
+            border: 1px solid #26374c;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 8px 14px;
+            background: #123c35;
+            color: #5eead4;
+            border-radius: 20px;
+            font-size: 13px;
+        }
+
+        h1 {
+            font-size: 48px;
+            margin-bottom: 12px;
+            letter-spacing: -2px;
+        }
+
+        h1 span {
+            color: #2dd4bf;
+        }
+
+        p {
+            color: #94a3b8;
+            line-height: 1.7;
+        }
+
+        .status-grid {
+            display: grid;
+            gap: 12px;
+            margin: 30px 0;
+        }
+
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 16px;
+            background: #142438;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+
+        .value {
+            color: #5eead4;
+            text-align: right;
+        }
+
+        .links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        a {
+            color: #7dd3fc;
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        footer {
+            margin-top: 32px;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <main class="container">
+
+        <div class="badge" id="system-status">
+            Checking system...
+        </div>
+
+        <h1>Geo<span>Reason</span></h1>
+
+        <p>
+            Explainable satellite image change detection
+            with stability-aware multimodal reasoning.
+        </p>
+
+        <div class="status-grid">
+
+            <div class="status-item">
+                Detection engine
+                <span class="value" id="detector">
+                    Loading...
+                </span>
+            </div>
+
+            <div class="status-item">
+                Input features
+                <span class="value" id="features">
+                    Loading...
+                </span>
+            </div>
+
+            <div class="status-item">
+                Decision trees
+                <span class="value" id="trees">
+                    Loading...
+                </span>
+            </div>
+
+            <div class="status-item">
+                Detection threshold
+                <span class="value" id="threshold">
+                    Loading...
+                </span>
+            </div>
+
+            <div class="status-item">
+                Vision model
+                <span class="value" id="vision">
+                    Loading...
+                </span>
+            </div>
+
+            <div class="status-item">
+                Spatial voting
+                <span class="value" id="voting">
+                    Loading...
+                </span>
+            </div>
+
+        </div>
+
+        <div class="links">
+
+            <a href="/health">
+                System health
+            </a>
+
+            <a href="/api/model-info">
+                Model information
+            </a>
+
+        </div>
+
+        <footer>
+            GeoReason v{{ version }} · ACM India Winter School 2026
+        </footer>
+
+    </main>
+
+    <script>
+
+        async function loadSystemInformation() {
+
+            const status = document.getElementById(
+                "system-status"
+            );
+
+            try {
+
+                const response = await fetch(
+                    "/api/model-info"
+                );
+
+                if (!response.ok) {
+                    throw new Error("API unavailable");
+                }
+
+                const data = await response.json();
+
+                const model = data.model;
+
+                document.getElementById(
+                    "detector"
+                ).textContent = model.model_name;
+
+                document.getElementById(
+                    "features"
+                ).textContent = model.features;
+
+                document.getElementById(
+                    "trees"
+                ).textContent = model.trees;
+
+                document.getElementById(
+                    "threshold"
+                ).textContent = model.threshold;
+
+                document.getElementById(
+                    "vision"
+                ).textContent = data.vision_model;
+
+                document.getElementById(
+                    "voting"
+                ).textContent =
+                    `${model.voting_threshold} / 5 votes`;
+
+                status.textContent =
+                    "● Detection engine online";
+
+            } catch (error) {
+
+                status.textContent =
+                    "● System unavailable";
+
+                status.style.color = "#f87171";
+
+            }
+
+        }
+
+        loadSystemInformation();
+
+    </script>
+
+</body>
+
+</html>
