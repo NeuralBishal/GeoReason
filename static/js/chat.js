@@ -251,7 +251,7 @@ async function sendQuestion(event) {
                 data.response_time_ms / 1000
             ).toFixed(2)}s`
 
-            : "Local evidence · 0 tokens";
+            : `${data.source || "Local evidence"} · 0 tokens`;
 
         appendMessage(
 

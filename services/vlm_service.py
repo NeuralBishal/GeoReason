@@ -530,6 +530,112 @@ class VLMService:
         }
 
     # =====================================================
+    # TEXT-ONLY FOLLOW-UP USING CACHED VLM KNOWLEDGE
+    # =====================================================
+
+    def ask_followup(
+
+        self,
+
+        question,
+
+        vlm_knowledge,
+
+        evidence
+
+    ):
+
+        if not isinstance(question, str) or not question.strip():
+            raise ValueError("Question cannot be empty.")
+
+        question = question.strip()
+
+        if len(question) > 1500:
+            raise ValueError("Question exceeds 1500 characters.")
+
+        start = time.perf_counter()
+
+        evidence_context = EvidenceFusion.build_vlm_context(evidence)
+        cached_json = json.dumps(
+            vlm_knowledge or {},
+            separators=(",", ":"),
+            ensure_ascii=False,
+            allow_nan=False
+        )
+
+        messages = [
+            {
+                "role": "system",
+                "content": (
+                    "You are GeoReason, a satellite image assistant. "
+                    "Answer the user's question using ONLY the cached visual "
+                    "analysis JSON and the detector evidence JSON below. "
+                    "Do not invent objects or numerical change percentages. "
+                    "Keep your answer concise (under 100 words)."
+                )
+            },
+            {
+                "role": "user",
+                "content": (
+                    f"Cached visual analysis:\n{cached_json}\n\n"
+                    f"Detector evidence:\n{evidence_context}\n\n"
+                    f"User question:\n{question}"
+                )
+            }
+        ]
+
+        try:
+
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=messages,
+                temperature=self.temperature,
+                max_completion_tokens=self.max_tokens
+            )
+
+            choice = response.choices[0]
+            answer = choice.message.content
+
+            if not answer or not answer.strip():
+                return {
+                    "success": False,
+                    "error": "Model returned an empty answer.",
+                    "finish_reason": choice.finish_reason
+                }
+
+            elapsed = time.perf_counter() - start
+            usage = response.usage
+
+            return {
+                "success": True,
+                "model": self.model,
+                "question": question,
+                "answer": answer.strip(),
+                "finish_reason": choice.finish_reason,
+                "response_time_ms": round(elapsed * 1000, 3),
+                "prompt_tokens": usage.prompt_tokens if usage else None,
+                "completion_tokens": usage.completion_tokens if usage else None,
+                "total_tokens": usage.total_tokens if usage else None
+            }
+
+        except groq.AuthenticationError:
+            return {"success": False, "error": "Groq authentication failed."}
+        except groq.RateLimitError:
+            return {"success": False, "error": "Groq API rate limit exceeded."}
+        except groq.APITimeoutError:
+            return {"success": False, "error": "Groq request timed out."}
+        except groq.APIConnectionError:
+            return {"success": False, "error": "Unable to connect to Groq."}
+        except groq.APIStatusError as error:
+            detail = getattr(error, "message", None) or str(error)
+            return {
+                "success": False,
+                "error": f"Groq API request failed ({error.status_code}): {detail}",
+                "status_code": error.status_code,
+                "request_id": getattr(error, "request_id", None)
+            }
+
+    # =====================================================
     # AUTOMATIC CHANGE CAPTIONING
     # =====================================================
 

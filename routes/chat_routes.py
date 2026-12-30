@@ -222,17 +222,23 @@ def ask_question():
         "vqa_service"
     ]
 
-    category = vqa.classify_question(
+    normalized = vqa.normalize_question(question)
 
-        vqa.normalize_question(question)
-
-    )
+    category = vqa.classify_question(normalized)
 
     # ---------------------------------------------
     # EXTERNAL PROCESSING PERMISSION
     # ---------------------------------------------
 
-    if category == "visual" and analysis.get("vlm_knowledge") is None:
+    uses_cache_only = (
+        category != "visual"
+        or (
+            analysis.get("vlm_knowledge") is not None
+            and vqa.is_predefined_visual_question(normalized)
+        )
+    )
+
+    if not uses_cache_only:
 
         if not current_app.config["ENABLE_VQA"]:
 
@@ -253,8 +259,9 @@ def ask_question():
                 "requires_external_processing": True,
 
                 "error": (
-                    "Visual reasoning requires running Analyze changes "
-                    "with cloud visual reasoning enabled."
+                    "Custom visual questions require sending your question "
+                    "and cached analysis context to Groq. "
+                    "Enable cloud visual reasoning to continue."
                 )
 
             }, 403)

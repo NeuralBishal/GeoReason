@@ -423,6 +423,20 @@ class VQAService:
     # =====================================================
 
     @staticmethod
+    def is_predefined_visual_question(normalized_question):
+
+        predefined = {
+            "what has changed between these images",
+            "what changed between these images",
+            "what has changed",
+            "describe the visible infrastructure development",
+            "describe the visible changes",
+            "what appeared visually",
+        }
+
+        return normalized_question in predefined
+
+    @staticmethod
     def answer_from_cached_vlm(question, vlm_knowledge):
 
         q = question.lower()
@@ -538,9 +552,12 @@ class VQAService:
 
             }
 
-        # Visual reasoning from cached single-shot VLM JSON
+        # Predefined visual questions use cached Qwen VLM JSON (0 API calls)
 
-        if vlm_knowledge:
+        if (
+            vlm_knowledge
+            and self.is_predefined_visual_question(normalized)
+        ):
 
             visual_text = self.answer_from_cached_vlm(
                 normalized,
@@ -567,12 +584,60 @@ class VQAService:
                 "response_time_ms": round(elapsed * 1000, 3)
             }
 
-        return {
-            "success": False,
-            "error": (
-                "No cached VLM visual analysis is available for this session. "
-                "Enable cloud visual reasoning and run Analyze changes again."
-            ),
-            "category": "visual",
-            "api_used": False
-        }
+        # Custom typed questions: send question + cached VLM data + evidence to Groq (text-only)
+
+        try:
+
+            vlm = self.get_vlm()
+
+        except ValueError:
+
+            return {
+                "success": False,
+                "error": "Visual reasoning is unavailable.",
+                "category": "visual",
+                "api_used": False
+            }
+
+        if vlm_knowledge:
+
+            response = vlm.ask_followup(
+                question,
+                vlm_knowledge,
+                evidence
+            )
+
+        else:
+
+            visual_question = (
+                "Describe the visible geographical features relevant to: "
+                f"{question}"
+            )
+
+            response = vlm.ask(
+                before,
+                after,
+                evidence,
+                visual_question,
+                overlay=overlay
+            )
+
+        response["category"] = "visual"
+        response["source"] = (
+            "Groq + Cached Context"
+            if vlm_knowledge else "Groq + GeoReason"
+        )
+        response["api_used"] = True
+        response["question"] = question
+
+        if response.get("success"):
+
+            grounded = ResponseService.assemble(
+                response["answer"],
+                evidence
+            )
+
+            response["answer"] = grounded["answer"]
+            response["grounding"] = grounded
+
+        return response
