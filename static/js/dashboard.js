@@ -40,6 +40,8 @@ async function checkSystemHealth() {
 
     const status = getElement("systemStatus");
 
+    if (!indicator || !status) return;
+
     try {
 
         const response = await fetch("/health");
@@ -190,6 +192,19 @@ function showError(message) {
 // =====================================================
 
 function updateMetrics(data) {
+
+    const metricsGrid = getElement("metricsGrid");
+    const evidencePanel = getElement("spatialEvidencePanel");
+
+    if (metricsGrid) {
+        metricsGrid.hidden = false;
+        metricsGrid.classList.add("panel-reveal");
+    }
+
+    if (evidencePanel) {
+        evidencePanel.hidden = false;
+        evidencePanel.classList.add("panel-reveal");
+    }
 
     const evidence = data.evidence;
 
@@ -537,6 +552,25 @@ document.addEventListener("DOMContentLoaded", () => {
         "click",
         exportAnalysis
     );
+
+    const chatDrawer = getElement("chatDrawer");
+    const chatFab = getElement("chatFab");
+    const closeChatBtn = getElement("closeChatBtn");
+
+    function setChatOpen(open) {
+        if (!chatDrawer || !chatFab) return;
+        chatDrawer.hidden = !open;
+        chatFab.setAttribute("aria-expanded", String(open));
+        chatFab.hidden = open;
+    }
+
+    if (chatFab) {
+        chatFab.addEventListener("click", () => setChatOpen(true));
+    }
+
+    if (closeChatBtn) {
+        closeChatBtn.addEventListener("click", () => setChatOpen(false));
+    }
 
 });
 

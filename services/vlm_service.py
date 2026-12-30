@@ -487,6 +487,7 @@ class VLMService:
         question = (
             "Return ONLY valid JSON with keys: "
             "summary, before_appearance, new_structures, "
+            "object_counts (approximate count of new/changed buildings or structures), "
             "vegetation_and_land, infrastructure_development, "
             "dominant_visual_region, visual_confidence (High/Medium/Low), "
             "confidence_reason. No markdown, no numerical percentages."
@@ -568,10 +569,11 @@ class VLMService:
                 "role": "system",
                 "content": (
                     "You are GeoReason, a satellite image assistant. "
-                    "Answer the user's question using ONLY the cached visual "
-                    "analysis JSON and the detector evidence JSON below. "
-                    "Do not invent objects or numerical change percentages. "
-                    "Keep your answer concise (under 100 words)."
+                    "Directly answer the user's specific question in 1-3 sentences "
+                    "using the cached visual analysis JSON and detector evidence JSON below. "
+                    "Do not repeat the entire summary unless asked. "
+                    "If the exact detail (such as an exact count) is not in the cached JSON, "
+                    "state what is known from the cached JSON and clearly note what cannot be confirmed."
                 )
             },
             {

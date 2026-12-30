@@ -90,10 +90,10 @@ function switchView(view) {
 
     document.querySelectorAll(".view-tab").forEach(tab => {
 
-        tab.classList.toggle(
-            "active",
-            tab.dataset.view === view
-        );
+        const isActive = tab.dataset.view === view;
+
+        tab.classList.toggle("active", isActive);
+        tab.setAttribute("aria-pressed", String(isActive));
 
     });
 

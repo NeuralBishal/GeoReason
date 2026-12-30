@@ -10,7 +10,7 @@ GeoReason | Analysis Workspace
 
     <!-- LEFT SIDEBAR -->
 
-    <aside class="panel input-panel">
+    <section class="panel input-panel" aria-label="Analysis inputs">
 
         <div class="panel-header">
             <h2>Analysis inputs</h2>
@@ -68,73 +68,76 @@ GeoReason | Analysis Workspace
 
             </div>
 
-            <form id="analysisForm">
+            <form id="analysisForm" novalidate>
 
-                <div class="field">
+                <div class="upload-grid">
 
-                    <label for="beforeInput">
-                        Before image
-                    </label>
+                    <div class="field">
 
-                    <label class="upload-zone" for="beforeInput">
+                        <label for="beforeInput">
+                            Before image
+                        </label>
 
-                        <input
-                            type="file"
-                            id="beforeInput"
-                            name="before"
-                            accept=".png,.jpg,.jpeg,.webp"
-                            required
-                        >
+                        <label class="upload-zone" for="beforeInput">
 
-                        <img
-                            id="beforePreview"
-                            alt="Before preview"
-                            hidden
-                        >
+                            <input
+                                type="file"
+                                id="beforeInput"
+                                name="before"
+                                accept=".png,.jpg,.jpeg,.webp"
+                                required
+                            >
 
-                        <span id="beforePlaceholder">
-                            <strong>＋</strong>
-                            Select before image
-                        </span>
+                            <img
+                                id="beforePreview"
+                                alt="Before satellite image preview"
+                                hidden
+                            >
 
-                    </label>
+                            <span id="beforePlaceholder">
+                                <strong>＋</strong>
+                                Drop Before image
+                            </span>
 
-                </div>
+                        </label>
 
-                <div class="field">
+                    </div>
 
-                    <label for="afterInput">
-                        After image
-                    </label>
+                    <div class="field">
 
-                    <label class="upload-zone" for="afterInput">
+                        <label for="afterInput">
+                            After image
+                        </label>
 
-                        <input
-                            type="file"
-                            id="afterInput"
-                            name="after"
-                            accept=".png,.jpg,.jpeg,.webp"
-                            required
-                        >
+                        <label class="upload-zone" for="afterInput">
 
-                        <img
-                            id="afterPreview"
-                            alt="After preview"
-                            hidden
-                        >
+                            <input
+                                type="file"
+                                id="afterInput"
+                                name="after"
+                                accept=".png,.jpg,.jpeg,.webp"
+                                required
+                            >
 
-                        <span id="afterPlaceholder">
-                            <strong>＋</strong>
-                            Select after image
-                        </span>
+                            <img
+                                id="afterPreview"
+                                alt="After satellite image preview"
+                                hidden
+                            >
 
-                    </label>
+                            <span id="afterPlaceholder">
+                                <strong>＋</strong>
+                                Drop After image
+                            </span>
+
+                        </label>
+
+                    </div>
 
                 </div>
 
                 <p class="help-text">
-                    PNG, JPG or WebP · 16 MiB combined.
-                    Use aligned images of the same area.
+                    PNG, JPG or WebP · 16 MiB combined · Use aligned images.
                 </p>
 
                 <div class="field">
@@ -153,33 +156,43 @@ GeoReason | Analysis Workspace
 
                 </div>
 
-                <div class="field">
+                <fieldset class="temporal-context">
 
-                    <label for="beforeDate">
-                        Before date (optional)
-                    </label>
+                    <legend>Temporal context (optional)</legend>
 
-                    <input
-                        type="date"
-                        id="beforeDate"
-                        name="before_date"
-                    >
+                    <div class="date-range-grid">
 
-                </div>
+                        <div class="field">
 
-                <div class="field">
+                            <label for="beforeDate">
+                                Before date
+                            </label>
 
-                    <label for="afterDate">
-                        After date (optional)
-                    </label>
+                            <input
+                                type="date"
+                                id="beforeDate"
+                                name="before_date"
+                            >
 
-                    <input
-                        type="date"
-                        id="afterDate"
-                        name="after_date"
-                    >
+                        </div>
 
-                </div>
+                        <div class="field">
+
+                            <label for="afterDate">
+                                After date
+                            </label>
+
+                            <input
+                                type="date"
+                                id="afterDate"
+                                name="after_date"
+                            >
+
+                        </div>
+
+                    </div>
+
+                </fieldset>
 
                 <div class="field">
 
@@ -211,14 +224,14 @@ GeoReason | Analysis Workspace
 
         </div>
 
-    </aside>
+    </section>
 
 
     <!-- CENTRAL WORKSPACE -->
 
-    <section class="central-workspace">
+    <section class="central-workspace" aria-label="Satellite analysis workspace">
 
-        <div class="metrics-grid">
+        <div class="metrics-grid" id="metricsGrid" hidden>
 
             <article class="metric-card">
                 <span>Detected change</span>
@@ -257,30 +270,66 @@ GeoReason | Analysis Workspace
 
             </div>
 
-            <div class="viewer-tabs">
+            <div class="viewer-tabs" role="group" aria-label="Satellite visualization modes">
 
-                <button class="view-tab active" data-view="compare">
-                    Compare
+                <button
+                    type="button"
+                    class="view-tab active"
+                    data-view="compare"
+                    aria-pressed="true"
+                    title="Drag the slider to compare Before and After images side by side"
+                >
+                    Side-by-side
                 </button>
 
-                <button class="view-tab" data-view="overlay">
-                    Overlay
+                <button
+                    type="button"
+                    class="view-tab"
+                    data-view="overlay"
+                    aria-pressed="false"
+                    title="After image with predicted change regions highlighted in green"
+                >
+                    Change overlay
                 </button>
 
-                <button class="view-tab" data-view="mask">
-                    Mask
+                <button
+                    type="button"
+                    class="view-tab"
+                    data-view="mask"
+                    aria-pressed="false"
+                    title="Binary mask showing pixels classified as changed"
+                >
+                    Binary mask
                 </button>
 
-                <button class="view-tab" data-view="probability_heatmap">
-                    Probability
+                <button
+                    type="button"
+                    class="view-tab"
+                    data-view="probability_heatmap"
+                    aria-pressed="false"
+                    title="Heatmap of pixel-level change probability from the detector"
+                >
+                    Confidence map
                 </button>
 
-                <button class="view-tab" data-view="agreement_heatmap">
-                    Agreement
+                <button
+                    type="button"
+                    class="view-tab"
+                    data-view="agreement_heatmap"
+                    aria-pressed="false"
+                    title="Heatmap showing where shifted perturbation predictions agree"
+                >
+                    Voting agreement
                 </button>
 
-                <button class="view-tab" data-view="difference">
-                    Difference
+                <button
+                    type="button"
+                    class="view-tab"
+                    data-view="difference"
+                    aria-pressed="false"
+                    title="Raw colour intensity difference between Before and After"
+                >
+                    Pixel difference
                 </button>
 
             </div>
@@ -299,11 +348,11 @@ GeoReason | Analysis Workspace
                         <path d="M3 17l5-5 4 4 5-6 4 5"/>
                     </svg>
 
-                    <h3>Ready for analysis</h3>
+                    <h3>Drop images to begin</h3>
 
                     <p>
-                        Upload a satellite image pair to
-                        explore geographical changes.
+                        Drop a Before and After satellite image pair on the left,
+                        or load a demonstration sample to detect changes.
                     </p>
 
                 </div>
@@ -362,15 +411,13 @@ GeoReason | Analysis Workspace
 
         <!-- ANALYSIS EVIDENCE -->
 
-        <section class="panel">
+        <section class="panel" id="spatialEvidencePanel" hidden aria-label="Spatial evidence">
 
             <div class="panel-header">
 
                 <h2>Spatial evidence</h2>
 
-                <span id="decisionBadge" class="decision-badge">
-                    Awaiting analysis
-                </span>
+                <span id="decisionBadge" class="decision-badge"></span>
 
             </div>
 
@@ -408,14 +455,27 @@ GeoReason | Analysis Workspace
 
                 <p id="vlmCaption" class="help-text"></p>
 
-                <button
-                    type="button"
-                    class="btn btn-secondary"
-                    id="downloadReportBtn"
-                    disabled
-                >
-                    Download report
-                </button>
+                <div class="results-actions">
+
+                    <button
+                        type="button"
+                        class="btn btn-secondary"
+                        id="downloadReportBtn"
+                        disabled
+                    >
+                        Download report
+                    </button>
+
+                    <button
+                        type="button"
+                        class="btn btn-secondary"
+                        id="exportBtn"
+                        disabled
+                    >
+                        Export JSON
+                    </button>
+
+                </div>
 
             </div>
 
@@ -424,15 +484,33 @@ GeoReason | Analysis Workspace
     </section>
 
 
-    <!-- RIGHT SIDEBAR -->
+    <!-- AI CHAT DRAWER -->
 
-    <aside class="panel chat-panel">
+    <section
+        class="panel chat-panel chat-drawer"
+        id="chatDrawer"
+        aria-label="GeoReason AI Assistant"
+        hidden
+    >
 
         <div class="panel-header">
 
             <h2>GeoReason AI</h2>
 
-            <span class="ai-badge">VQA</span>
+            <div class="chat-header-actions">
+
+                <span class="ai-badge">VQA</span>
+
+                <button
+                    type="button"
+                    class="btn-icon"
+                    id="closeChatBtn"
+                    aria-label="Close AI chat drawer"
+                >
+                    ×
+                </button>
+
+            </div>
 
         </div>
 
@@ -486,8 +564,13 @@ GeoReason | Analysis Workspace
 
             <form id="chatForm" class="chat-form">
 
+                <label class="sr-only" for="chatInput">
+                    Ask a question about these images
+                </label>
+
                 <textarea
                     id="chatInput"
+                    name="question"
                     placeholder="Ask about these images..."
                     maxlength="1500"
                     rows="2"
@@ -507,9 +590,20 @@ GeoReason | Analysis Workspace
 
         </div>
 
-    </aside>
+    </section>
 
 </div>
+
+<button
+    type="button"
+    class="chat-fab"
+    id="chatFab"
+    aria-label="Toggle GeoReason AI Assistant"
+    aria-controls="chatDrawer"
+    aria-expanded="false"
+>
+    AI Assistant
+</button>
 
 {% endblock %}
 

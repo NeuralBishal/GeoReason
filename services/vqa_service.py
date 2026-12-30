@@ -632,12 +632,24 @@ class VQAService:
 
         if response.get("success"):
 
-            grounded = ResponseService.assemble(
-                response["answer"],
-                evidence
-            )
+            if vlm_knowledge:
 
-            response["answer"] = grounded["answer"]
-            response["grounding"] = grounded
+                # Custom follow-up: return the direct Groq answer without repeating
+                # the full Measured change + Reliability boilerplate on every turn.
+                response["grounding"] = {
+                    "answer": response["answer"],
+                    "visual_description": response["answer"],
+                    "measurement_guard_triggered": False,
+                }
+
+            else:
+
+                grounded = ResponseService.assemble(
+                    response["answer"],
+                    evidence
+                )
+
+                response["answer"] = grounded["answer"]
+                response["grounding"] = grounded
 
         return response
