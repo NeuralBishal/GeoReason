@@ -1,255 +1,498 @@
-<!DOCTYPE html>
-<html lang="en">
+{% extends "base.html" %}
 
-<head>
+{% block title %}
+GeoReason | Analysis Workspace
+{% endblock %}
 
-    <meta charset="UTF-8">
+{% block content %}
 
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
+<div class="workspace">
 
-    <title>{{ app_name }} | System Status</title>
+    <!-- LEFT SIDEBAR -->
 
-    <style>
+    <aside class="panel input-panel">
 
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            min-height: 100vh;
-            display: grid;
-            place-items: center;
-            background: #07111f;
-            color: #e2e8f0;
-            font-family: Arial, sans-serif;
-        }
-
-        .container {
-            width: min(680px, 92%);
-            padding: 42px;
-            border-radius: 20px;
-            background: #0e1c2d;
-            border: 1px solid #26374c;
-        }
-
-        .badge {
-            display: inline-block;
-            padding: 8px 14px;
-            background: #123c35;
-            color: #5eead4;
-            border-radius: 20px;
-            font-size: 13px;
-        }
-
-        h1 {
-            font-size: 48px;
-            margin-bottom: 12px;
-            letter-spacing: -2px;
-        }
-
-        h1 span {
-            color: #2dd4bf;
-        }
-
-        p {
-            color: #94a3b8;
-            line-height: 1.7;
-        }
-
-        .status-grid {
-            display: grid;
-            gap: 12px;
-            margin: 30px 0;
-        }
-
-        .status-item {
-            display: flex;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 16px;
-            background: #142438;
-            border-radius: 10px;
-            font-size: 14px;
-        }
-
-        .value {
-            color: #5eead4;
-            text-align: right;
-        }
-
-        .links {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 20px;
-        }
-
-        a {
-            color: #7dd3fc;
-            text-decoration: none;
-        }
-
-        a:hover {
-            text-decoration: underline;
-        }
-
-        footer {
-            margin-top: 32px;
-            font-size: 12px;
-            color: #64748b;
-        }
-
-    </style>
-
-</head>
-
-<body>
-
-    <main class="container">
-
-        <div class="badge" id="system-status">
-            Checking system...
+        <div class="panel-header">
+            <h2>Analysis inputs</h2>
         </div>
 
-        <h1>Geo<span>Reason</span></h1>
+        <div class="panel-body">
 
-        <p>
-            Explainable satellite image change detection
-            with stability-aware multimodal reasoning.
-        </p>
+            <div class="sample-section">
 
-        <div class="status-grid">
+                <label for="sampleSelector">
+                    Try a demonstration
+                </label>
 
-            <div class="status-item">
-                Detection engine
-                <span class="value" id="detector">
-                    Loading...
-                </span>
+                <select id="sampleSelector">
+
+                    <option value="">
+                        Select sample imagery
+                    </option>
+
+                    <option value="building">
+                        Isolated construction
+                    </option>
+
+                    <option value="residential">
+                        Residential development
+                    </option>
+
+                    <option value="urban">
+                        Urban expansion
+                    </option>
+
+                    <option value="unchanged">
+                        Unchanged landscape
+                    </option>
+
+                </select>
+
+                <button
+                    type="button"
+                    class="btn btn-secondary btn-full"
+                    id="loadSampleBtn"
+                >
+                    Load sample
+                </button>
+
+                <p class="sample-source">
+                    Sample imagery from LEVIR-MCI
+                </p>
+
             </div>
 
-            <div class="status-item">
-                Input features
-                <span class="value" id="features">
-                    Loading...
-                </span>
+            <div class="input-divider">
+
+                <span>OR UPLOAD IMAGES</span>
+
             </div>
 
-            <div class="status-item">
-                Decision trees
-                <span class="value" id="trees">
-                    Loading...
+            <form id="analysisForm">
+
+                <div class="field">
+
+                    <label for="beforeInput">
+                        Before image
+                    </label>
+
+                    <label class="upload-zone" for="beforeInput">
+
+                        <input
+                            type="file"
+                            id="beforeInput"
+                            name="before"
+                            accept=".png,.jpg,.jpeg,.webp"
+                            required
+                        >
+
+                        <img
+                            id="beforePreview"
+                            alt="Before preview"
+                            hidden
+                        >
+
+                        <span id="beforePlaceholder">
+                            <strong>＋</strong>
+                            Select before image
+                        </span>
+
+                    </label>
+
+                </div>
+
+                <div class="field">
+
+                    <label for="afterInput">
+                        After image
+                    </label>
+
+                    <label class="upload-zone" for="afterInput">
+
+                        <input
+                            type="file"
+                            id="afterInput"
+                            name="after"
+                            accept=".png,.jpg,.jpeg,.webp"
+                            required
+                        >
+
+                        <img
+                            id="afterPreview"
+                            alt="After preview"
+                            hidden
+                        >
+
+                        <span id="afterPlaceholder">
+                            <strong>＋</strong>
+                            Select after image
+                        </span>
+
+                    </label>
+
+                </div>
+
+                <p class="help-text">
+                    PNG, JPG or WebP · 16 MiB combined.
+                    Use aligned images of the same area.
+                </p>
+
+                <div class="field">
+
+                    <label for="location">
+                        Location (optional)
+                    </label>
+
+                    <input
+                        type="text"
+                        id="location"
+                        name="location"
+                        placeholder="Enter location"
+                        maxlength="150"
+                    >
+
+                </div>
+
+                <div class="field">
+
+                    <label for="beforeDate">
+                        Before date (optional)
+                    </label>
+
+                    <input
+                        type="date"
+                        id="beforeDate"
+                        name="before_date"
+                    >
+
+                </div>
+
+                <div class="field">
+
+                    <label for="afterDate">
+                        After date (optional)
+                    </label>
+
+                    <input
+                        type="date"
+                        id="afterDate"
+                        name="after_date"
+                    >
+
+                </div>
+
+                <button
+                    type="submit"
+                    class="btn btn-primary btn-full"
+                    id="analyzeBtn"
+                >
+                    Analyze changes
+                </button>
+
+            </form>
+
+            <div id="analysisError" role="alert"></div>
+
+        </div>
+
+    </aside>
+
+
+    <!-- CENTRAL WORKSPACE -->
+
+    <section class="central-workspace">
+
+        <div class="metrics-grid">
+
+            <article class="metric-card">
+                <span>Detected change</span>
+                <strong id="changeMetric">—</strong>
+            </article>
+
+            <article class="metric-card">
+                <span>Changed pixels</span>
+                <strong id="pixelMetric">—</strong>
+            </article>
+
+            <article class="metric-card">
+                <span>Spatial agreement</span>
+                <strong id="stabilityMetric">—</strong>
+            </article>
+
+            <article class="metric-card">
+                <span>Processing time</span>
+                <strong id="timeMetric">—</strong>
+            </article>
+
+        </div>
+
+
+        <!-- IMAGE VIEWER -->
+
+        <section class="panel viewer-panel">
+
+            <div class="panel-header">
+
+                <h2>Satellite imagery</h2>
+
+                <span class="viewer-resolution">
+                    256 × 256
                 </span>
+
             </div>
 
-            <div class="status-item">
-                Detection threshold
-                <span class="value" id="threshold">
-                    Loading...
-                </span>
+            <div class="viewer-tabs">
+
+                <button class="view-tab active" data-view="compare">
+                    Compare
+                </button>
+
+                <button class="view-tab" data-view="overlay">
+                    Overlay
+                </button>
+
+                <button class="view-tab" data-view="mask">
+                    Mask
+                </button>
+
+                <button class="view-tab" data-view="probability_heatmap">
+                    Probability
+                </button>
+
+                <button class="view-tab" data-view="agreement_heatmap">
+                    Agreement
+                </button>
+
+                <button class="view-tab" data-view="difference">
+                    Difference
+                </button>
+
             </div>
 
-            <div class="status-item">
-                Vision model
-                <span class="value" id="vision">
-                    Loading...
-                </span>
+            <div class="viewer-container">
+
+                <div id="emptyViewer" class="empty-viewer">
+
+                    <svg
+                        viewBox="0 0 24 24"
+                        class="empty-icon"
+                        aria-hidden="true"
+                    >
+                        <rect x="3" y="3" width="18" height="18" rx="3"/>
+                        <circle cx="8" cy="8" r="2"/>
+                        <path d="M3 17l5-5 4 4 5-6 4 5"/>
+                    </svg>
+
+                    <h3>Ready for analysis</h3>
+
+                    <p>
+                        Upload a satellite image pair to
+                        explore geographical changes.
+                    </p>
+
+                </div>
+
+                <div id="imageViewer" class="image-viewer" hidden>
+
+                    <img
+                        id="mainImage"
+                        alt="Satellite visualization"
+                    >
+
+                    <img
+                        id="comparisonImage"
+                        alt="Earlier satellite image"
+                    >
+
+                    <div id="comparisonLine"></div>
+
+                    <div id="spatialGrid" hidden></div>
+
+                    <span class="image-label left" id="leftLabel">
+                        Before
+                    </span>
+
+                    <span class="image-label right" id="rightLabel">
+                        After
+                    </span>
+
+                </div>
+
             </div>
 
-            <div class="status-item">
-                Spatial voting
-                <span class="value" id="voting">
-                    Loading...
+            <div class="viewer-controls" id="viewerControls" hidden>
+
+                <input
+                    type="range"
+                    id="comparisonSlider"
+                    min="0"
+                    max="100"
+                    value="50"
+                    aria-label="Before and after comparison"
+                >
+
+                <label class="checkbox-label">
+
+                    <input type="checkbox" id="gridToggle">
+
+                    Spatial grid
+
+                </label>
+
+            </div>
+
+        </section>
+
+
+        <!-- ANALYSIS EVIDENCE -->
+
+        <section class="panel">
+
+            <div class="panel-header">
+
+                <h2>Spatial evidence</h2>
+
+                <span id="decisionBadge" class="decision-badge">
+                    Awaiting analysis
                 </span>
+
+            </div>
+
+            <div class="panel-body">
+
+                <p id="analysisSummary" class="summary-text">
+                    Detection results will appear here.
+                </p>
+
+                <div class="evidence-grid">
+
+                    <div>
+                        <span>Dominant location</span>
+                        <strong id="locationMetric">—</strong>
+                    </div>
+
+                    <div>
+                        <span>Pixel disagreement</span>
+                        <strong id="disagreementMetric">—</strong>
+                    </div>
+
+                    <div>
+                        <span>Supporting votes</span>
+                        <strong id="votesMetric">—</strong>
+                    </div>
+
+                    <div>
+                        <span>Area deviation</span>
+                        <strong id="deviationMetric">—</strong>
+                    </div>
+
+                </div>
+
+                <p id="reliabilitySummary" class="help-text"></p>
+
+            </div>
+
+        </section>
+
+    </section>
+
+
+    <!-- RIGHT SIDEBAR -->
+
+    <aside class="panel chat-panel">
+
+        <div class="panel-header">
+
+            <h2>GeoReason AI</h2>
+
+            <span class="ai-badge">VQA</span>
+
+        </div>
+
+        <div class="chat-intro">
+
+            <p>
+                Ask questions about detected changes,
+                spatial evidence and visible development.
+            </p>
+
+        </div>
+
+        <div
+            class="chat-messages"
+            id="chatMessages"
+            aria-live="polite"
+        >
+
+            <div class="chat-message assistant">
+
+                <strong>GeoReason AI</strong>
+
+                <p>
+                    Analyze an image pair to begin
+                    asking questions.
+                </p>
+
             </div>
 
         </div>
 
-        <div class="links">
+        <div id="suggestions" class="suggestions"></div>
 
-            <a href="/health">
-                System health
-            </a>
+        <div class="chat-bottom">
 
-            <a href="/api/model-info">
-                Model information
-            </a>
+            <label class="checkbox-label">
+
+                <input type="checkbox" id="externalAI">
+
+                Enable cloud visual reasoning
+
+            </label>
+
+            <p class="help-text">
+
+                Visual questions send both images,
+                location guidance and your question to Groq.
+                Supported numerical questions run locally.
+
+            </p>
+
+            <form id="chatForm" class="chat-form">
+
+                <textarea
+                    id="chatInput"
+                    placeholder="Ask about these images..."
+                    maxlength="1500"
+                    rows="2"
+                    disabled
+                ></textarea>
+
+                <button
+                    class="btn btn-primary"
+                    id="sendBtn"
+                    type="submit"
+                    disabled
+                >
+                    Send
+                </button>
+
+            </form>
 
         </div>
 
-        <footer>
-            GeoReason v{{ version }} · ACM India Winter School 2026
-        </footer>
+    </aside>
 
-    </main>
+</div>
 
-    <script>
+{% endblock %}
 
-        async function loadSystemInformation() {
 
-            const status = document.getElementById(
-                "system-status"
-            );
+{% block scripts %}
 
-            try {
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 
-                const response = await fetch(
-                    "/api/model-info"
-                );
+<script src="{{ url_for('static', filename='js/comparison.js') }}"></script>
 
-                if (!response.ok) {
-                    throw new Error("API unavailable");
-                }
+<script src="{{ url_for('static', filename='js/chat.js') }}"></script>
 
-                const data = await response.json();
-
-                const model = data.model;
-
-                document.getElementById(
-                    "detector"
-                ).textContent = model.model_name;
-
-                document.getElementById(
-                    "features"
-                ).textContent = model.features;
-
-                document.getElementById(
-                    "trees"
-                ).textContent = model.trees;
-
-                document.getElementById(
-                    "threshold"
-                ).textContent = model.threshold;
-
-                document.getElementById(
-                    "vision"
-                ).textContent = data.vision_model;
-
-                document.getElementById(
-                    "voting"
-                ).textContent =
-                    `${model.voting_threshold} / 5 votes`;
-
-                status.textContent =
-                    "● Detection engine online";
-
-            } catch (error) {
-
-                status.textContent =
-                    "● System unavailable";
-
-                status.style.color = "#f87171";
-
-            }
-
-        }
-
-        loadSystemInformation();
-
-    </script>
-
-</body>
-
-</html>
+{% endblock %}

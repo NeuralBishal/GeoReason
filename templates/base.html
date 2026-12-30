@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <meta
+        name="description"
+        content="GeoReason - Explainable satellite image
+        change detection and multimodal visual reasoning."
+    >
+
+    <meta
+        name="theme-color"
+        content="#080E17"
+    >
+
+    <title>
+        {% block title %}
+        GeoReason | Geospatial Intelligence
+        {% endblock %}
+    </title>
+
+    <!-- Favicon -->
+
+    <link
+        rel="icon"
+        href="{{ url_for('static', filename='images/logo.svg') }}"
+        type="image/svg+xml"
+    >
+
+    <!-- Application stylesheet -->
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/style.css') }}"
+    >
+
+    {% block extra_css %}{% endblock %}
+
+</head>
+
+<body>
+
+    <!-- =============================================
+         APPLICATION HEADER
+    ============================================== -->
+
+    <header class="app-header">
+
+        <div class="header-brand">
+
+            <img
+                src="{{ url_for('static', filename='images/logo.svg') }}"
+                alt="GeoReason"
+                class="brand-logo"
+            >
+
+            <div class="brand-text">
+
+                <h1>
+                    Geo<span>Reason</span>
+                </h1>
+
+                <p>
+                    Geospatial Intelligence
+                </p>
+
+            </div>
+
+        </div>
+
+        <div class="header-actions">
+
+            <div class="system-indicator" id="systemIndicator">
+
+                <span class="status-dot"></span>
+
+                <span id="systemStatus">
+                    Connecting...
+                </span>
+
+            </div>
+
+            <button
+                type="button"
+                class="btn btn-secondary"
+                id="newAnalysisBtn"
+            >
+
+                <svg
+                    viewBox="0 0 24 24"
+                    class="icon"
+                    aria-hidden="true"
+                >
+                    <path d="M12 5v14M5 12h14"/>
+                </svg>
+
+                New Analysis
+
+            </button>
+
+            <button
+                type="button"
+                class="btn btn-primary"
+                id="exportBtn"
+                disabled
+            >
+
+                <svg
+                    viewBox="0 0 24 24"
+                    class="icon"
+                    aria-hidden="true"
+                >
+                    <path d="M12 3v12"/>
+                    <path d="m7 10 5 5 5-5"/>
+                    <path d="M4 16v4h16v-4"/>
+                </svg>
+
+                Export
+
+            </button>
+
+        </div>
+
+    </header>
+
+    <!-- =============================================
+         MAIN APPLICATION CONTENT
+    ============================================== -->
+
+    <main class="app-main">
+
+        {% block content %}
+
+        {% endblock %}
+
+    </main>
+
+    <!-- =============================================
+         APPLICATION FOOTER
+    ============================================== -->
+
+    <footer class="app-footer">
+
+        <div>
+
+            GeoReason v{{ version | default('1.0.0') }}
+
+        </div>
+
+        <div>
+
+            ACM India Winter School 2026
+            &nbsp;·&nbsp;
+            IIIT Allahabad
+
+        </div>
+
+    </footer>
+
+    <!-- =============================================
+         NOTIFICATION CONTAINER
+    ============================================== -->
+
+    <div
+        id="toastContainer"
+        class="toast-container"
+        aria-live="polite"
+    ></div>
+
+    <!-- =============================================
+         LOADING OVERLAY
+    ============================================== -->
+
+    <div
+        id="loadingOverlay"
+        class="loading-overlay"
+        hidden
+    >
+
+        <div class="loading-content">
+
+            <div class="loading-spinner"></div>
+
+            <h3 id="loadingTitle">
+                Analyzing satellite imagery
+            </h3>
+
+            <p id="loadingMessage">
+                Processing image pair...
+            </p>
+
+        </div>
+
+    </div>
+
+    {% block scripts %}
+
+    {% endblock %}
+
+</body>
+
+</html>

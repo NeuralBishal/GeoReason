@@ -41,3 +41,5 @@ training/checkpoints/
 # Logs
 *.log
 logs/
+# Local demonstration imagery
+static/samples/
