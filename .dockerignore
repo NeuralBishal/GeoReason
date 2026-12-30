@@ -1,0 +1,62 @@
+# Environment variables and secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Git
+.git
+.gitignore
+.github
+
+# Python cache
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+**/*.pyc
+.pytest_cache/
+
+# Virtual environments
+venv/
+.venv/
+env/
+conda/
+
+# Dataset and training
+data/
+training/
+tests/
+notebooks/
+
+# Generated application files
+uploads/
+outputs/
+temp/
+logs/
+*.log
+
+# Development files
+.vscode/
+.idea/
+.DS_Store
+**/.DS_Store
+*.backup
+**/*.backup
+*.bak
+
+# Documentation
+README.md
+*.ipynb
+*.pdf
+
+# Development requirements
+requirements.txt
+requirements-pinned.txt
+
+# Docker configuration
+Dockerfile
+.dockerignore
+docker-compose.yml
+compose.yaml
