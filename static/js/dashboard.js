@@ -382,7 +382,7 @@ async function runAnalysis(event) {
 // EXPORT ANALYSIS JSON
 // =====================================================
 
-function exportAnalysis() {
+function exportJSON() {
 
     if (!GeoReason.analysis) return;
 
@@ -609,3 +609,422 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
 });
+
+// =========================================================
+// GEOREASON EXPORT MANAGEMENT
+// =========================================================
+
+let pdfExportRunning = false;
+
+
+// =========================================================
+// CREATE EXPORT MENU
+// =========================================================
+
+function initializeExportMenu() {
+
+    const exportButton = document.getElementById(
+        "exportBtn"
+    );
+
+    if (!exportButton || document.getElementById("exportMenu")) {
+        return;
+    }
+
+    const wrapper = document.createElement("div");
+
+    wrapper.className = "export-wrapper";
+
+    exportButton.parentNode.insertBefore(
+        wrapper,
+        exportButton
+    );
+
+    wrapper.appendChild(exportButton);
+
+    exportButton.setAttribute("aria-expanded", "false");
+
+    exportButton.setAttribute("aria-controls", "exportMenu");
+
+    const menu = document.createElement("div");
+
+    menu.id = "exportMenu";
+
+    menu.className = "export-menu";
+
+    menu.hidden = true;
+
+    menu.innerHTML = `
+
+        <div class="export-menu-header">
+
+            Export analysis
+
+        </div>
+
+        <button
+            type="button"
+            class="export-option"
+            id="exportPdfBtn"
+        >
+
+            <div class="export-icon pdf-icon">
+                PDF
+            </div>
+
+            <div class="export-description">
+
+                <strong>PDF Report</strong>
+
+                <span>
+                    Complete analysis with visualizations
+                </span>
+
+            </div>
+
+        </button>
+
+        <button
+            type="button"
+            class="export-option"
+            id="exportJsonBtn"
+        >
+
+            <div class="export-icon json-icon">
+                { }
+            </div>
+
+            <div class="export-description">
+
+                <strong>JSON Data</strong>
+
+                <span>
+                    Structured analysis and measurements
+                </span>
+
+            </div>
+
+        </button>
+
+        <div
+            id="exportStatus"
+            class="export-status"
+            role="status"
+            hidden
+        ></div>
+
+    `;
+
+    wrapper.appendChild(menu);
+
+
+    // -------------------------------------------------
+    // PDF EXPORT
+    // -------------------------------------------------
+
+    document.getElementById(
+        "exportPdfBtn"
+    ).addEventListener(
+
+        "click",
+
+        exportPDF
+
+    );
+
+
+    // -------------------------------------------------
+    // JSON EXPORT
+    // -------------------------------------------------
+
+    document.getElementById(
+        "exportJsonBtn"
+    ).addEventListener("click", () => {
+
+        exportJSON();
+
+        closeExportMenu();
+
+    });
+
+
+    // -------------------------------------------------
+    // CLOSE MENU WHEN CLICKING OUTSIDE
+    // -------------------------------------------------
+
+    document.addEventListener("click", event => {
+
+        if (!wrapper.contains(event.target)) {
+
+            closeExportMenu();
+
+        }
+
+    });
+
+
+    // -------------------------------------------------
+    // ESCAPE KEY SUPPORT
+    // -------------------------------------------------
+
+    document.addEventListener("keydown", event => {
+
+        if (event.key === "Escape" && !menu.hidden) {
+
+            closeExportMenu();
+
+            exportButton.focus();
+
+        }
+
+    });
+
+}
+
+
+// =========================================================
+// TOGGLE EXPORT MENU
+// =========================================================
+
+function exportAnalysis() {
+
+    if (!GeoReason.analysisId || GeoReason.processing) {
+
+        return;
+
+    }
+
+    const menu = document.getElementById("exportMenu");
+
+    if (!menu) {
+
+        return;
+
+    }
+
+    menu.hidden = !menu.hidden;
+
+    document.getElementById(
+        "exportBtn"
+    ).setAttribute(
+
+        "aria-expanded",
+
+        String(!menu.hidden)
+
+    );
+
+    if (!pdfExportRunning) {
+
+        document.getElementById(
+            "exportStatus"
+        ).hidden = true;
+
+    }
+
+}
+
+
+// =========================================================
+// CLOSE EXPORT MENU
+// =========================================================
+
+function closeExportMenu() {
+
+    const menu = document.getElementById("exportMenu");
+
+    if (menu) {
+
+        menu.hidden = true;
+
+    }
+
+    document.getElementById(
+        "exportBtn"
+    )?.setAttribute("aria-expanded", "false");
+
+}
+
+
+// =========================================================
+// EXPORT PDF REPORT
+// =========================================================
+
+async function exportPDF() {
+
+    if (
+
+        !GeoReason.analysisId ||
+
+        GeoReason.processing ||
+
+        pdfExportRunning
+
+    ) {
+
+        return;
+
+    }
+
+    const analysisId = GeoReason.analysisId;
+
+    const button = document.getElementById(
+        "exportPdfBtn"
+    );
+
+    const status = document.getElementById(
+        "exportStatus"
+    );
+
+    pdfExportRunning = true;
+
+    button.disabled = true;
+
+    status.hidden = false;
+
+    status.className = "export-status";
+
+    status.textContent = "Generating PDF report...";
+
+    const controller = new AbortController();
+
+    const timeout = setTimeout(() => {
+
+        controller.abort();
+
+    }, 60000);
+
+
+    try {
+
+        const response = await fetch(
+
+            `/api/report/${encodeURIComponent(analysisId)}/pdf`,
+
+            {
+
+                method: "GET",
+
+                signal: controller.signal,
+
+                cache: "no-store"
+
+            }
+
+        );
+
+        if (!response.ok) {
+
+            const error = await response.json().catch(
+                () => ({})
+            );
+
+            throw new Error(
+
+                error.error ||
+
+                "Unable to generate PDF report."
+
+            );
+
+        }
+
+        const contentType = response.headers.get(
+            "Content-Type"
+        );
+
+        if (!contentType?.includes("application/pdf")) {
+
+            throw new Error(
+                "Server returned an invalid PDF response."
+            );
+
+        }
+
+        const blob = await response.blob();
+
+        if (analysisId !== GeoReason.analysisId) {
+
+            status.hidden = true;
+
+            return;
+
+        }
+
+        const url = URL.createObjectURL(blob);
+
+        const link = document.createElement("a");
+
+        const timestamp = new Date()
+            .toISOString()
+            .replace(/[:.]/g, "-");
+
+        link.href = url;
+
+        link.download =
+            `GeoReason_Report_${timestamp}.pdf`;
+
+        document.body.appendChild(link);
+
+        link.click();
+
+        link.remove();
+
+        setTimeout(() => {
+
+            URL.revokeObjectURL(url);
+
+        }, 5000);
+
+        status.className = "export-status export-success";
+
+        status.textContent = "✓ PDF download started";
+
+        setTimeout(() => {
+
+            if (!pdfExportRunning) {
+
+                closeExportMenu();
+
+            }
+
+        }, 1500);
+
+    } catch (error) {
+
+        console.error("PDF export failed:", error);
+
+        status.className = "export-status export-error";
+
+        status.textContent =
+
+            error.name === "AbortError"
+
+                ? "Report generation timed out."
+
+                : error.message;
+
+    } finally {
+
+        clearTimeout(timeout);
+
+        pdfExportRunning = false;
+
+        button.disabled = false;
+
+    }
+
+}
+
+
+// =========================================================
+// INITIALIZE EXPORT COMPONENTS
+// =========================================================
+
+document.addEventListener(
+
+    "DOMContentLoaded",
+
+    initializeExportMenu
+
+);

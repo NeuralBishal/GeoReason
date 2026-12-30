@@ -1672,3 +1672,232 @@ input[type="range"] {
     }
 
 }
+
+/* =========================================================
+   EXPORT DROPDOWN MENU
+   ========================================================= */
+
+.export-wrapper {
+
+    position: relative;
+
+    display: inline-flex;
+
+    align-items: center;
+
+}
+
+.export-menu {
+
+    position: absolute;
+
+    top: calc(100% + 12px);
+
+    right: 0;
+
+    width: min(310px, 90vw);
+
+    padding: 8px;
+
+    background: var(--surface);
+
+    border: 1px solid var(--border-light);
+
+    border-radius: 14px;
+
+    box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.4);
+
+    z-index: 2000;
+
+    animation: exportMenuAppear 0.18s ease;
+
+}
+
+.export-menu[hidden] {
+
+    display: none !important;
+
+}
+
+.export-menu-header {
+
+    padding: 12px;
+
+    font-size: 12px;
+
+    font-weight: 600;
+
+    color: var(--text-muted);
+
+    text-transform: uppercase;
+
+    letter-spacing: 1px;
+
+}
+
+.export-option {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 14px;
+
+    width: 100%;
+
+    padding: 14px 12px;
+
+    border: none;
+
+    border-radius: 9px;
+
+    background: transparent;
+
+    color: var(--text);
+
+    text-align: left;
+
+    cursor: pointer;
+
+    font-family: inherit;
+
+    transition: background 0.2s ease;
+
+}
+
+.export-option:hover {
+
+    background: var(--surface-hover);
+
+}
+
+.export-option:disabled {
+
+    opacity: 0.5;
+
+    cursor: wait;
+
+}
+
+.export-icon {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    width: 42px;
+
+    height: 42px;
+
+    flex-shrink: 0;
+
+    border-radius: 9px;
+
+    font-size: 12px;
+
+    font-weight: 700;
+
+}
+
+.pdf-icon {
+
+    background: rgba(248, 113, 113, 0.12);
+
+    color: #f87171;
+
+}
+
+.json-icon {
+
+    background: rgba(45, 212, 191, 0.12);
+
+    color: var(--primary);
+
+}
+
+.export-description {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 5px;
+
+}
+
+.export-description strong {
+
+    font-size: 14px;
+
+    font-weight: 600;
+
+    color: var(--text);
+
+}
+
+.export-description span {
+
+    font-size: 12px;
+
+    color: var(--text-muted);
+
+    line-height: 1.5;
+
+}
+
+.export-status {
+
+    margin: 8px;
+
+    padding: 12px;
+
+    background: var(--background);
+
+    border-radius: 8px;
+
+    font-size: 12px;
+
+    color: var(--text-secondary);
+
+    line-height: 1.5;
+
+}
+
+.export-success {
+
+    color: var(--primary);
+
+    background: rgba(45, 212, 191, 0.08);
+
+}
+
+.export-error {
+
+    color: #f87171;
+
+    background: rgba(248, 113, 113, 0.08);
+
+}
+
+@keyframes exportMenuAppear {
+
+    from {
+
+        opacity: 0;
+
+        transform: translateY(-8px);
+
+    }
+
+    to {
+
+        opacity: 1;
+
+        transform: translateY(0);
+
+    }
+
+}

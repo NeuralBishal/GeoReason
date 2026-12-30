@@ -43,3 +43,7 @@ training/checkpoints/
 logs/
 # Local demonstration imagery
 static/samples/
+
+#unnecessary file
+requirements-pinned.txt
+templates/dashboard.html.backup

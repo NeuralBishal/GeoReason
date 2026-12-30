@@ -100,6 +100,8 @@ class AnalysisSessionService:
 
                 "history": [],
 
+                "caption": None,
+
                 "expires_at": (
                     time.monotonic()
                     + self.expiry_seconds
@@ -204,5 +206,29 @@ class AnalysisSessionService:
                 analysis_id,
                 None
             )
+
+            return True
+
+            # =====================================================
+    # STORE GENERATED AI CAPTION
+    # =====================================================
+
+    def save_caption(self, analysis_id, owner_id, caption):
+
+        with self.lock:
+
+            self.cleanup()
+
+            data = self.sessions.get(analysis_id)
+
+            if data is None:
+                return False
+
+            if data["owner_id"] != owner_id:
+                return False
+
+            data["caption"] = caption
+
+            self.sessions.move_to_end(analysis_id)
 
             return True

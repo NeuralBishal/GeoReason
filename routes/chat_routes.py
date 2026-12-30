@@ -683,7 +683,64 @@ def generate_change_caption():
 
     )
 
+        # =====================================================
+    # SAVE CAPTION FOR PDF REPORT GENERATION
+    # =====================================================
 
+    session_service = current_app.extensions[
+        "analysis_sessions"
+    ]
+
+    caption_saved = session_service.save_caption(
+
+        analysis_id=analysis_id,
+
+        owner_id=session["owner_id"],
+
+        caption={
+
+            "visual_description":
+                grounded["visual_description"],
+
+            "measurement":
+                grounded["measurement"],
+
+            "location":
+                grounded["location"],
+
+            "reliability":
+                grounded["reliability"],
+
+            "review_required":
+                grounded["review_required"],
+
+            "measurement_guard_triggered":
+                grounded["measurement_guard_triggered"],
+
+            "model": result.get("model"),
+
+            "response_time_ms":
+                result.get("response_time_ms"),
+
+            "total_tokens":
+                result.get("total_tokens")
+
+        }
+
+    )
+
+    if not caption_saved:
+
+        return chat_response({
+
+            "success": False,
+
+            "error": (
+                "Analysis expired before the caption "
+                "could be saved."
+            )
+
+        }, 404)
     # -----------------------------------------------------
     # RETURN STRUCTURED CAPTION
     # -----------------------------------------------------
