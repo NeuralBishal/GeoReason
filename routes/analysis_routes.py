@@ -1,0 +1,418 @@
+import secrets
+import time
+
+from datetime import date
+
+from flask import (
+    Blueprint,
+    request,
+    jsonify,
+    current_app,
+    session
+)
+
+from core.evidence_fusion import EvidenceFusion
+
+from utils.image_utils import (
+    process_image_pair,
+    generate_visualizations
+)
+
+from utils.validators import ImageValidationError
+
+
+# =========================================================
+# ANALYSIS BLUEPRINT
+# =========================================================
+
+analysis_bp = Blueprint(
+
+    "analysis",
+
+    __name__,
+
+    url_prefix="/api"
+
+)
+
+
+# =========================================================
+# BROWSER SESSION IDENTIFICATION
+# =========================================================
+
+def get_owner_id():
+
+    if "owner_id" not in session:
+
+        session["owner_id"] = secrets.token_hex(16)
+
+    return session["owner_id"]
+
+
+# =========================================================
+# VALIDATE OPTIONAL METADATA
+# =========================================================
+
+def validate_metadata():
+
+    before_date = request.form.get(
+        "before_date",
+        ""
+    ).strip()
+
+    after_date = request.form.get(
+        "after_date",
+        ""
+    ).strip()
+
+    location = request.form.get(
+        "location",
+        ""
+    ).strip()
+
+    if len(location) > 150:
+
+        raise ImageValidationError(
+            "Location must not exceed 150 characters."
+        )
+
+    try:
+
+        earlier = (
+
+            date.fromisoformat(before_date)
+
+            if before_date else None
+
+        )
+
+        later = (
+
+            date.fromisoformat(after_date)
+
+            if after_date else None
+
+        )
+
+    except ValueError as error:
+
+        raise ImageValidationError(
+            "Dates must use YYYY-MM-DD format."
+        ) from error
+
+    if earlier and later and earlier > later:
+
+        raise ImageValidationError(
+            "The before date cannot be later "
+            "than the after date."
+        )
+
+    return {
+
+        "before_date": (
+            earlier.isoformat() if earlier else None
+        ),
+
+        "after_date": (
+            later.isoformat() if later else None
+        ),
+
+        "location_name": location or None
+
+    }
+
+
+# =========================================================
+# CHANGE DETECTION API
+# =========================================================
+
+@analysis_bp.post("/analyze")
+def analyze_images():
+
+    start = time.perf_counter()
+
+    try:
+
+        # ---------------------------------------------
+        # RECEIVE UPLOADED IMAGES
+        # ---------------------------------------------
+
+        before_file = request.files.get(
+            "before"
+        )
+
+        after_file = request.files.get(
+            "after"
+        )
+
+        # ---------------------------------------------
+        # VALIDATE OPTIONAL METADATA
+        # ---------------------------------------------
+
+        metadata = validate_metadata()
+
+        # ---------------------------------------------
+        # PREPROCESS IMAGES
+        # ---------------------------------------------
+
+        preprocessing_start = time.perf_counter()
+
+        before, after, image_info = process_image_pair(
+
+            before_file,
+
+            after_file
+
+        )
+
+        preprocessing_ms = (
+
+            time.perf_counter() - preprocessing_start
+
+        ) * 1000
+
+        # ---------------------------------------------
+        # RETRIEVE DETECTION ENGINE
+        # ---------------------------------------------
+
+        engine = current_app.extensions[
+            "detection_engine"
+        ]
+
+        # ---------------------------------------------
+        # RUN CHANGE DETECTION
+        # ---------------------------------------------
+
+        result = engine.analyze(
+
+            before,
+
+            after
+
+        )
+
+        # ---------------------------------------------
+        # BUILD STRUCTURED EVIDENCE
+        # ---------------------------------------------
+
+        evidence = EvidenceFusion.build_evidence(
+
+            result,
+
+            before_date=metadata["before_date"],
+
+            after_date=metadata["after_date"],
+
+            location_name=metadata["location_name"]
+
+        )
+
+        # ---------------------------------------------
+        # GENERATE VISUALIZATIONS
+        # ---------------------------------------------
+
+        visualization_start = time.perf_counter()
+
+        visualizations = generate_visualizations(
+
+            before,
+
+            after,
+
+            result
+
+        )
+
+        visualization_ms = (
+
+            time.perf_counter() - visualization_start
+
+        ) * 1000
+
+        # ---------------------------------------------
+        # CREATE TEMPORARY ANALYSIS SESSION
+        # ---------------------------------------------
+
+        session_service = current_app.extensions[
+            "analysis_sessions"
+        ]
+
+        analysis_id = session_service.create(
+
+            owner_id=get_owner_id(),
+
+            before=before,
+
+            after=after,
+
+            evidence=evidence,
+
+            result=result
+
+        )
+
+        # ---------------------------------------------
+        # PREPARE RESPONSE
+        # ---------------------------------------------
+
+        total_ms = (
+
+            time.perf_counter() - start
+
+        ) * 1000
+
+        response = {
+
+            "success": True,
+
+            "analysis_id": analysis_id,
+
+            "message": (
+                "Satellite image analysis completed."
+            ),
+
+            "session_expiry_seconds":
+                session_service.expiry_seconds,
+
+            "input_information": image_info,
+
+            "evidence": evidence,
+
+            "visualizations": visualizations,
+
+            "spatial_grid": result["grid_evidence"],
+
+            "perturbation_areas":
+                result["perturbation_areas"],
+
+            "performance": {
+
+                "preprocessing_ms": round(
+                    preprocessing_ms,
+                    3
+                ),
+
+                "detection_ms": round(
+                    result["inference_ms"],
+                    3
+                ),
+
+                "visualization_ms": round(
+                    visualization_ms,
+                    3
+                ),
+
+                "total_processing_ms": round(
+                    total_ms,
+                    3
+                )
+
+            }
+
+        }
+
+        api_response = jsonify(response)
+
+        api_response.headers["Cache-Control"] = (
+            "no-store"
+        )
+
+        return api_response, 200
+
+    except ImageValidationError as error:
+
+        return jsonify({
+
+            "success": False,
+
+            "error": str(error)
+
+        }), 400
+
+
+# =========================================================
+# RETRIEVE ANALYSIS EVIDENCE
+# =========================================================
+
+@analysis_bp.get("/analysis/<analysis_id>")
+def get_analysis(analysis_id):
+
+    session_service = current_app.extensions[
+        "analysis_sessions"
+    ]
+
+    data = session_service.get(
+
+        analysis_id,
+
+        get_owner_id()
+
+    )
+
+    if data is None:
+
+        return jsonify({
+
+            "success": False,
+
+            "error": (
+                "Analysis not found or expired."
+            )
+
+        }), 404
+
+    response = jsonify({
+
+        "success": True,
+
+        "analysis_id": analysis_id,
+
+        "evidence": data["evidence"],
+
+        "history": data["history"]
+
+    })
+
+    response.headers["Cache-Control"] = "no-store"
+
+    return response, 200
+
+
+# =========================================================
+# DELETE ANALYSIS SESSION
+# =========================================================
+
+@analysis_bp.delete("/analysis/<analysis_id>")
+def delete_analysis(analysis_id):
+
+    session_service = current_app.extensions[
+        "analysis_sessions"
+    ]
+
+    deleted = session_service.delete(
+
+        analysis_id,
+
+        get_owner_id()
+
+    )
+
+    if not deleted:
+
+        return jsonify({
+
+            "success": False,
+
+            "error": (
+                "Analysis not found or expired."
+            )
+
+        }), 404
+
+    return jsonify({
+
+        "success": True,
+
+        "message": "Analysis session deleted."
+
+    }), 200

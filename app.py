@@ -8,6 +8,8 @@ from core.change_detection import get_detection_engine
 
 from services.vqa_service import VQAService
 
+from services.session_service import AnalysisSessionService
+
 
 # =========================================================
 # GEOREASON APPLICATION FACTORY
@@ -20,6 +22,10 @@ def create_app():
     app.config.from_object(Config)
 
     Config.initialize_directories()
+
+    # -----------------------------------------------------
+    # VALIDATE APPLICATION CONFIGURATION
+    # -----------------------------------------------------
 
     if not app.config.get("SECRET_KEY"):
 
@@ -69,21 +75,63 @@ def create_app():
         Config.GROQ_MODEL
     )
 
+    print(
+        "Advanced reasoning:",
+        Config.ENABLE_ADVANCED_REASONING
+    )
+
+    # -----------------------------------------------------
+    # INITIALIZE ANALYSIS SESSION MANAGEMENT
+    # -----------------------------------------------------
+
+    app.extensions["analysis_sessions"] = (
+        AnalysisSessionService(
+
+            max_sessions=20,
+
+            expiry_seconds=1800
+
+        )
+    )
+
+    print("Analysis session service initialized.")
+
+    print("Maximum analysis sessions: 20")
+
+    print("Session expiration: 30 minutes")
+
     # -----------------------------------------------------
     # REGISTER BLUEPRINTS
     # -----------------------------------------------------
 
     from routes.main_routes import main_bp
 
+    from routes.analysis_routes import analysis_bp
+
     app.register_blueprint(main_bp)
+
+    app.register_blueprint(analysis_bp)
 
     print("Main routes registered.")
 
-    # Additional blueprints will be registered later.
+    print("Analysis API registered.")
+
+    # Chat and report blueprints will be added later.
 
     # -----------------------------------------------------
     # ERROR HANDLING
     # -----------------------------------------------------
+
+    @app.errorhandler(400)
+    def bad_request(error):
+
+        return jsonify({
+
+            "success": False,
+
+            "error": "Invalid request."
+
+        }), 400
 
     @app.errorhandler(404)
     def not_found(error):
@@ -133,7 +181,36 @@ def create_app():
 
         }), 500
 
-    print("=" * 65)
+    # -----------------------------------------------------
+    # DISPLAY REGISTERED ROUTES
+    # -----------------------------------------------------
+
+    if app.debug:
+
+        print("\nREGISTERED API ENDPOINTS")
+
+        print("-" * 65)
+
+        for rule in app.url_map.iter_rules():
+
+            methods = sorted(
+
+                rule.methods - {
+                    "HEAD",
+                    "OPTIONS"
+                }
+
+            )
+
+            print(
+
+                f"{', '.join(methods):10s} "
+
+                f"{rule.rule}"
+
+            )
+
+    print("\n" + "=" * 65)
     print("GEOREASON READY")
     print("=" * 65)
 
