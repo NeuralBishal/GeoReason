@@ -341,7 +341,7 @@ async function runAnalysis(event) {
         window.initializeViewer(data.visualizations);
 
         window.initializeChat();
-
+        window.initializeCaption();
         getElement("exportBtn").disabled = false;
 
         if (previousId && previousId !== data.analysis_id) {

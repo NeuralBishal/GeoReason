@@ -394,11 +394,203 @@ GeoReason | Analysis Workspace
 
         </section>
 
+
+
+    <!-- =====================================================
+     AI CHANGE INTERPRETATION
+     ===================================================== -->
+
+    <section class="panel caption-panel">
+
+        <div class="panel-header">
+
+            <h2>AI Change Interpretation</h2>
+
+            <span class="caption-badge">
+                Vision AI
+            </span>
+
+        </div>
+
+        <div class="panel-body">
+
+            <p class="caption-introduction">
+
+                Generate an AI-assisted description of visible
+                geographical changes using satellite imagery
+                and measured spatial evidence.
+
+            </p>
+
+            <!-- ACTIONS -->
+
+            <div class="caption-actions">
+
+                <button
+                    type="button"
+                    class="btn btn-primary"
+                    id="generateCaptionBtn"
+                    disabled
+                >
+                    ✦ Generate AI Caption
+                </button>
+
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    id="copyCaptionBtn"
+                    hidden
+                >
+                    Copy caption
+                </button>
+
+            </div>
+
+            <p class="caption-permission">
+
+                Requires cloud visual reasoning permission.
+                Both images and supporting evidence will be
+                sent to Groq.
+
+            </p>
+
+            <!-- LOADING -->
+
+            <div id="captionLoading" hidden>
+
+                <div class="caption-loading-content">
+
+                    <div class="caption-spinner"></div>
+
+                    <span>
+                        Analyzing geographical changes...
+                    </span>
+
+                </div>
+
+            </div>
+
+            <!-- ERROR -->
+
+            <div
+                id="captionError"
+                class="caption-error"
+                role="alert"
+                hidden
+            ></div>
+
+            <!-- GENERATED CAPTION -->
+
+            <div id="captionResult" hidden>
+
+                <div class="caption-content">
+
+                    <div class="caption-section">
+
+                        <h3>Visual interpretation</h3>
+
+                        <p id="captionDescription"></p>
+
+                    </div>
+
+                    <div class="caption-section">
+
+                        <h3>Measured change</h3>
+
+                        <p id="captionMeasurement"></p>
+
+                    </div>
+
+                    <div class="caption-section">
+
+                        <h3>Dominant location</h3>
+
+                        <p id="captionLocation"></p>
+
+                    </div>
+
+                    <div class="caption-section">
+
+                        <h3>Reliability assessment</h3>
+
+                        <p id="captionReliability"></p>
+
+                    </div>
+
+                    <div
+                        id="captionReview"
+                        class="caption-review"
+                        hidden
+                    >
+
+                        ⚠ Human review recommended
+
+                    </div>
+
+                </div>
+
+                <!-- MODEL PERFORMANCE -->
+
+                <div class="caption-performance">
+
+                    <div>
+
+                        <span>Vision model</span>
+
+                        <strong id="captionModel">
+                            —
+                        </strong>
+
+                    </div>
+
+                    <div>
+
+                        <span>Generation time</span>
+
+                        <strong id="captionTime">
+                            —
+                        </strong>
+
+                    </div>
+
+                    <div>
+
+                        <span>Total tokens</span>
+
+                        <strong id="captionTokens">
+                            —
+                        </strong>
+
+                    </div>
+
+                    <div>
+
+                        <span>Word count</span>
+
+                        <strong id="captionWords">
+                            —
+                        </strong>
+
+                    </div>
+
+                </div>
+
+                <p class="caption-disclaimer">
+
+                    Visual descriptions are AI-generated and
+                    may contain inaccuracies. Numerical measurements
+                    are supplied by the GeoReason detection engine.
+
+                </p>
+
+            </div>
+
+        </div>
+
     </section>
-
-
     <!-- RIGHT SIDEBAR -->
 
+    </section>
     <aside class="panel chat-panel">
 
         <div class="panel-header">
@@ -494,5 +686,7 @@ GeoReason | Analysis Workspace
 <script src="{{ url_for('static', filename='js/comparison.js') }}"></script>
 
 <script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+
+<script src="{{ url_for('static', filename='js/caption.js') }}"></script>
 
 {% endblock %}

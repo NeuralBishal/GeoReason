@@ -1347,3 +1347,328 @@ input[type="range"] {
     color: var(--text-muted);
     white-space: nowrap;
 }
+
+/* =========================================================
+   AI CHANGE INTERPRETATION
+   ========================================================= */
+
+.caption-panel {
+    overflow: hidden;
+}
+
+.caption-badge {
+
+    display: inline-flex;
+
+    align-items: center;
+
+    padding: 6px 12px;
+
+    border-radius: 6px;
+
+    font-size: 12px;
+
+    font-weight: 600;
+
+    background: rgba(45, 212, 191, 0.1);
+
+    color: var(--primary);
+
+    border: 1px solid rgba(45, 212, 191, 0.15);
+
+}
+
+.caption-introduction {
+
+    color: var(--text-secondary);
+
+    font-size: 14px;
+
+    line-height: 1.7;
+
+    margin-bottom: 18px;
+
+}
+
+.caption-actions {
+
+    display: flex;
+
+    align-items: center;
+
+    flex-wrap: wrap;
+
+    gap: 12px;
+
+}
+
+.caption-permission {
+
+    margin-top: 12px;
+
+    color: var(--text-muted);
+
+    font-size: 12px;
+
+    line-height: 1.6;
+
+}
+
+
+/* =========================================================
+   GENERATED CAPTION
+   ========================================================= */
+
+.caption-content {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 20px;
+
+    margin-top: 24px;
+
+    padding: 22px;
+
+    background: var(--background);
+
+    border: 1px solid var(--border);
+
+    border-radius: 12px;
+
+}
+
+.caption-section h3 {
+
+    margin-bottom: 8px;
+
+    font-size: 13px;
+
+    font-weight: 600;
+
+    color: var(--primary);
+
+}
+
+.caption-section p {
+
+    font-size: 14px;
+
+    line-height: 1.8;
+
+    color: var(--text);
+
+    white-space: pre-wrap;
+
+    overflow-wrap: anywhere;
+
+}
+
+.caption-review {
+
+    padding: 13px 16px;
+
+    background: rgba(245, 158, 11, 0.08);
+
+    color: #fbbf24;
+
+    border: 1px solid rgba(245, 158, 11, 0.25);
+
+    border-radius: 8px;
+
+    font-size: 13px;
+
+    font-weight: 600;
+
+}
+
+
+/* =========================================================
+   CAPTION GENERATION PERFORMANCE
+   ========================================================= */
+
+.caption-performance {
+
+    display: grid;
+
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+
+    gap: 12px;
+
+    margin-top: 18px;
+
+}
+
+.caption-performance > div {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 8px;
+
+    padding: 15px;
+
+    border-radius: 10px;
+
+    background: var(--surface-elevated);
+
+    border: 1px solid var(--border);
+
+}
+
+.caption-performance span {
+
+    font-size: 12px;
+
+    color: var(--text-muted);
+
+}
+
+.caption-performance strong {
+
+    color: var(--text);
+
+    font-size: 14px;
+
+    font-weight: 600;
+
+    overflow-wrap: anywhere;
+
+}
+
+.caption-disclaimer {
+
+    margin-top: 16px;
+
+    color: var(--text-muted);
+
+    font-size: 12px;
+
+    line-height: 1.7;
+
+}
+
+
+/* =========================================================
+   CAPTION LOADING
+   ========================================================= */
+
+.caption-loading-content {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 14px;
+
+    padding: 20px;
+
+    margin-top: 20px;
+
+    background: var(--background);
+
+    border: 1px solid var(--border);
+
+    border-radius: 10px;
+
+    color: var(--text-secondary);
+
+    font-size: 14px;
+
+}
+
+.caption-spinner {
+
+    width: 22px;
+
+    height: 22px;
+
+    flex-shrink: 0;
+
+    border: 3px solid rgba(45, 212, 191, 0.2);
+
+    border-top-color: var(--primary);
+
+    border-radius: 50%;
+
+    animation: captionSpin 0.8s linear infinite;
+
+}
+
+@keyframes captionSpin {
+
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+
+}
+
+
+/* =========================================================
+   CAPTION ERROR
+   ========================================================= */
+
+.caption-error {
+
+    margin-top: 16px;
+
+    padding: 14px 16px;
+
+    background: rgba(239, 68, 68, 0.08);
+
+    border: 1px solid rgba(239, 68, 68, 0.25);
+
+    border-radius: 8px;
+
+    color: #f87171;
+
+    font-size: 13px;
+
+    line-height: 1.6;
+
+}
+
+
+/* =========================================================
+   RESPONSIVE CAPTION PANEL
+   ========================================================= */
+
+@media (max-width: 1000px) {
+
+    .caption-performance {
+
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .caption-performance {
+
+        grid-template-columns: 1fr;
+
+    }
+
+    .caption-actions {
+
+        flex-direction: column;
+
+        align-items: stretch;
+
+    }
+
+    .caption-content {
+
+        padding: 16px;
+
+    }
+
+}

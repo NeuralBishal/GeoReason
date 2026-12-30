@@ -6,7 +6,10 @@ from flask import (
     session
 )
 
+from functools import lru_cache
 
+from services.vlm_service import VLMService
+from services.response_service import ResponseService
 # =========================================================
 # CHAT BLUEPRINT
 # =========================================================
@@ -402,5 +405,345 @@ def suggested_questions():
         "success": True,
 
         "questions": SUGGESTED_QUESTIONS
+
+    })
+
+
+# =========================================================
+# INITIALIZE CACHED CAPTION SERVICE
+# =========================================================
+
+@lru_cache(maxsize=1)
+def get_caption_service():
+
+    return VLMService()
+
+
+# =========================================================
+# AUTOMATIC SATELLITE CHANGE CAPTIONING
+# =========================================================
+
+@chat_bp.post("/caption")
+def generate_change_caption():
+
+    # -----------------------------------------------------
+    # VALIDATE REQUEST
+    # -----------------------------------------------------
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+
+        return chat_response({
+
+            "success": False,
+
+            "error": "A valid JSON request is required."
+
+        }, 400)
+
+    analysis_id = data.get("analysis_id")
+
+    allow_external = data.get(
+        "allow_external",
+        False
+    )
+
+    if not isinstance(analysis_id, str):
+
+        return chat_response({
+
+            "success": False,
+
+            "error": "A valid analysis ID is required."
+
+        }, 400)
+
+    analysis_id = analysis_id.strip()
+
+    if not analysis_id:
+
+        return chat_response({
+
+            "success": False,
+
+            "error": "Analysis ID cannot be empty."
+
+        }, 400)
+
+    if not isinstance(allow_external, bool):
+
+        return chat_response({
+
+            "success": False,
+
+            "error": "allow_external must be a boolean."
+
+        }, 400)
+
+
+    # -----------------------------------------------------
+    # RETRIEVE EXISTING ANALYSIS
+    # -----------------------------------------------------
+
+    analysis = get_current_analysis(
+        analysis_id
+    )
+
+    if analysis is None:
+
+        return chat_response({
+
+            "success": False,
+
+            "error": (
+                "Analysis not found or expired. "
+                "Please analyze the images again."
+            )
+
+        }, 404)
+
+
+    # -----------------------------------------------------
+    # VERIFY EXTERNAL AI CONFIGURATION
+    # -----------------------------------------------------
+
+    if not current_app.config.get("ENABLE_VQA"):
+
+        return chat_response({
+
+            "success": False,
+
+            "error": (
+                "AI caption generation is unavailable."
+            )
+
+        }, 503)
+
+
+    # -----------------------------------------------------
+    # VERIFY USER CONSENT
+    # -----------------------------------------------------
+
+    if not allow_external:
+
+        return chat_response({
+
+            "success": False,
+
+            "requires_external_processing": True,
+
+            "error": (
+                "Caption generation requires sending "
+                "both satellite images and supporting "
+                "change evidence to Groq. Enable cloud "
+                "visual reasoning to continue."
+            )
+
+        }, 403)
+
+
+    # -----------------------------------------------------
+    # RETRIEVE IMAGE PAIR AND EVIDENCE
+    # -----------------------------------------------------
+
+    before = analysis["before"]
+
+    after = analysis["after"]
+
+    evidence = analysis["evidence"]
+
+
+    # -----------------------------------------------------
+    # GENERATE MULTIMODAL CAPTION
+    # -----------------------------------------------------
+
+    try:
+
+        service = get_caption_service()
+
+        result = service.generate_caption(
+
+            before=before,
+
+            after=after,
+
+            evidence=evidence
+
+        )
+
+    except Exception:
+
+        current_app.logger.exception(
+            "Caption generation failed."
+        )
+
+        return chat_response({
+
+            "success": False,
+
+            "error": (
+                "Unable to generate the visual caption."
+            )
+
+        }, 502)
+
+
+    # -----------------------------------------------------
+    # HANDLE PROVIDER ERRORS
+    # -----------------------------------------------------
+
+    if not result.get("success"):
+
+        return chat_response({
+
+            "success": False,
+
+            "error": result.get(
+
+                "error",
+
+                "Caption generation failed."
+
+            )
+
+        }, 502)
+
+
+    # -----------------------------------------------------
+    # CHECK FOR INCOMPLETE GENERATION
+    # -----------------------------------------------------
+
+    if result.get("finish_reason") == "length":
+
+        return chat_response({
+
+            "success": False,
+
+            "error": (
+                "The generated caption was incomplete. "
+                "Please try again."
+            )
+
+        }, 502)
+
+
+    # -----------------------------------------------------
+    # VALIDATE GENERATED CAPTION
+    # -----------------------------------------------------
+
+    visual_answer = result.get("answer")
+
+    if (
+
+        not isinstance(visual_answer, str)
+
+        or not visual_answer.strip()
+
+    ):
+
+        return chat_response({
+
+            "success": False,
+
+            "error": (
+                "The vision model returned an empty caption."
+            )
+
+        }, 502)
+
+
+    # -----------------------------------------------------
+    # RECHECK SESSION AFTER EXTERNAL REQUEST
+    # -----------------------------------------------------
+
+    if get_current_analysis(analysis_id) is None:
+
+        return chat_response({
+
+            "success": False,
+
+            "error": (
+                "The analysis session expired during "
+                "caption generation."
+            )
+
+        }, 404)
+
+
+    # -----------------------------------------------------
+    # GROUND CAPTION IN DETECTOR EVIDENCE
+    # -----------------------------------------------------
+
+    grounded = ResponseService.assemble(
+
+        visual_answer=visual_answer,
+
+        evidence=evidence
+
+    )
+
+
+    # -----------------------------------------------------
+    # RETURN STRUCTURED CAPTION
+    # -----------------------------------------------------
+
+    return chat_response({
+
+        "success": True,
+
+        "analysis_id": analysis_id,
+
+        "caption": {
+
+            "visual_description":
+                grounded["visual_description"],
+
+            "measurement":
+                grounded["measurement"],
+
+            "location":
+                grounded["location"],
+
+            "reliability":
+                grounded["reliability"],
+
+            "review_required":
+                grounded["review_required"],
+
+            "measurement_guard_triggered":
+                grounded["measurement_guard_triggered"],
+
+            "full_caption":
+                grounded["answer"]
+
+        },
+
+        "generation": {
+
+            "provider": "Groq",
+
+            "model": result.get("model"),
+
+            "response_time_ms":
+                result.get("response_time_ms"),
+
+            "prompt_tokens":
+                result.get("prompt_tokens"),
+
+            "completion_tokens":
+                result.get("completion_tokens"),
+
+            "total_tokens":
+                result.get("total_tokens"),
+
+            "finish_reason":
+                result.get("finish_reason")
+
+        },
+
+        "source": "GeoReason Grounded Captioning Engine",
+
+        "api_used": True
 
     })

@@ -416,38 +416,49 @@ Avoid unsupported assumptions.
 
     ):
 
-            question = """
+        question = """
+Compare the earlier and later satellite images.
 
-    Describe the visible geographical transformation
-    between the two satellite images.
+Generate a concise geographical change description
+covering the following aspects:
 
-    Discuss:
+- Original land appearance.
+- Newly visible buildings or structures.
+- Changes in vegetation and open ground.
+- Changes in roads and infrastructure.
 
-    - Original land appearance.
-    - Newly visible structures.
-    - Visible changes in vegetation or infrastructure.
+Follow these rules:
 
-    Only mention objects that can be identified reliably.
+1. Describe only clearly visible changes.
+2. Distinguish structural changes from lighting,
+   shadows and seasonal differences.
+3. If no clear change is visible, state that.
+4. Do not generate numerical measurements,
+   percentages, pixel counts or area estimates.
+5. Do not interpret model confidence or voting.
+6. Do not invent dates or geographical coordinates.
+7. Avoid speculation about building purpose,
+   ownership or construction intent.
+8. Acknowledge ambiguous visual evidence.
+9. Avoid claiming a dominant location when the
+   supplied evidence withholds it.
 
-    Do not generate numerical measurements.
-    Do not interpret model confidence.
-    Do not speculate about construction purpose.
+Return a natural-language description in plain text.
+Do not use Markdown headings.
+Use a maximum of 100 words.
+""".strip()
 
-    Use a maximum of 100 words.
+        return self.ask(
 
-    """
+            before=before,
 
-            return self.ask(
+            after=after,
 
-                before,
+            evidence=evidence,
 
-                after,
+            question=question
 
-                evidence,
-
-                question
-
-            )
+        )
 
     # =====================================================
     # SERVICE INFORMATION
