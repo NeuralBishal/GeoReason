@@ -41,8 +41,6 @@ training/checkpoints/
 # Logs
 *.log
 logs/
-# Local demonstration imagery
-static/samples/
 
 #unnecessary file
 requirements-pinned.txt
