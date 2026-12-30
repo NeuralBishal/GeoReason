@@ -416,36 +416,38 @@ Avoid unsupported assumptions.
 
     ):
 
-        question = """
+            question = """
 
-Describe the most important visible geographical
-changes between the before and after images.
+    Describe the visible geographical transformation
+    between the two satellite images.
 
-Include:
+    Discuss:
 
-1. The original appearance of the scene.
-2. The visible appearance after the change.
-3. Newly visible or removed structures, if identifiable.
-4. The detected change percentage.
-5. The supported spatial location.
-6. Any uncertainty or limitation.
+    - Original land appearance.
+    - Newly visible structures.
+    - Visible changes in vegetation or infrastructure.
 
-Keep the response concise and factual.
-Do not invent construction dates or geographical names.
+    Only mention objects that can be identified reliably.
 
-"""
+    Do not generate numerical measurements.
+    Do not interpret model confidence.
+    Do not speculate about construction purpose.
 
-        return self.ask(
+    Use a maximum of 100 words.
 
-            before,
+    """
 
-            after,
+            return self.ask(
 
-            evidence,
+                before,
 
-            question
+                after,
 
-        )
+                evidence,
+
+                question
+
+            )
 
     # =====================================================
     # SERVICE INFORMATION
