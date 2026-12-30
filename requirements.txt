@@ -1,0 +1,33 @@
+# Web framework
+Flask
+Flask-Cors
+gunicorn
+
+# Machine learning
+numpy
+pandas
+scikit-learn
+scipy
+joblib
+
+# Image processing
+Pillow
+opencv-python-headless
+
+# Visualization
+matplotlib
+seaborn
+
+# Dataset management
+huggingface-hub
+requests
+tqdm
+
+# Generative AI and Visual Question Answering
+groq
+
+# Environment configuration
+python-dotenv
+
+# Testing
+pytest

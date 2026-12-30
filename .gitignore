@@ -1,0 +1,43 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# macOS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+
+# Datasets
+data/raw/
+data/processed/
+data/cache/
+
+# User uploads
+uploads/
+outputs/
+temp/
+
+# Training results
+training/results/
+training/checkpoints/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Logs
+*.log
+logs/
