@@ -118,19 +118,15 @@ class ResponseService:
             visual_answer
         )
 
-        # Reject visual prose containing detected
-        # measurements that could contradict the evidence.
+        # Keep the visual description, but note if it included
+        # informal numbers so authoritative metrics remain clear.
 
         if measurement_flag:
 
             visual_answer = (
-
-                "The generated visual description was "
-
-                "withheld because it contained additional "
-
-                "numerical measurements."
-
+                f"{visual_answer}\n\n"
+                "_Note: Exact change percentages and pixel counts "
+                "are provided by the local detector below._"
             )
 
         measurement = (

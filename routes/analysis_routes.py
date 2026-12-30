@@ -15,10 +15,13 @@ from core.evidence_fusion import EvidenceFusion
 
 from utils.image_utils import (
     process_image_pair,
+    generate_overlay,
     generate_visualizations
 )
 
 from utils.validators import ImageValidationError
+
+from services.response_service import ResponseService
 
 
 # =========================================================
@@ -70,10 +73,21 @@ def validate_metadata():
         ""
     ).strip()
 
+    report_text = request.form.get(
+        "report_text",
+        ""
+    ).strip()
+
     if len(location) > 150:
 
         raise ImageValidationError(
             "Location must not exceed 150 characters."
+        )
+
+    if len(report_text) > 1500:
+
+        raise ImageValidationError(
+            "Report text must not exceed 1500 characters."
         )
 
     try:
@@ -117,7 +131,9 @@ def validate_metadata():
             later.isoformat() if later else None
         ),
 
-        "location_name": location or None
+        "location_name": location or None,
+
+        "report_text": report_text or None
 
     }
 
@@ -203,7 +219,9 @@ def analyze_images():
 
             after_date=metadata["after_date"],
 
-            location_name=metadata["location_name"]
+            location_name=metadata["location_name"],
+
+            report_text=metadata["report_text"]
 
         )
 
@@ -212,6 +230,11 @@ def analyze_images():
         # ---------------------------------------------
 
         visualization_start = time.perf_counter()
+
+        overlay = generate_overlay(
+            after,
+            result["mask"]
+        )
 
         visualizations = generate_visualizations(
 
@@ -228,6 +251,86 @@ def analyze_images():
             time.perf_counter() - visualization_start
 
         ) * 1000
+
+        # ---------------------------------------------
+        # OPTIONAL AUTOMATIC VLM CAPTIONING
+        # ---------------------------------------------
+
+        allow_external = (
+            request.form.get("allow_external", "false")
+            .strip()
+            .lower() == "true"
+        )
+
+        vlm_caption = None
+        vlm_knowledge = None
+
+        if (
+            allow_external
+            and current_app.config.get("ENABLE_VQA")
+        ):
+
+            try:
+
+                vqa_service = current_app.extensions[
+                    "vqa_service"
+                ]
+
+                vlm = vqa_service.get_vlm()
+
+                vlm_result = vlm.generate_structured_analysis(
+
+                    before,
+
+                    after,
+
+                    evidence,
+
+                    overlay=overlay
+
+                )
+
+                if vlm_result.get("success"):
+
+                    vlm_knowledge = vlm_result["knowledge"]
+
+                    summary_text = vlm_knowledge.get("summary") or ""
+                    conf = vlm_knowledge.get("visual_confidence") or "Medium"
+                    reason = vlm_knowledge.get("confidence_reason") or ""
+
+                    caption_text = (
+                        f"{summary_text}\n\n"
+                        f"Visual confidence: {conf}"
+                        + (f" — {reason}" if reason else "")
+                    ).strip()
+
+                    grounded = ResponseService.assemble(
+                        caption_text,
+                        evidence
+                    )
+
+                    vlm_caption = {
+                        "success": True,
+                        "caption": grounded["visual_description"],
+                        "model": vlm_result.get("model"),
+                        "response_time_ms": vlm_result.get(
+                            "response_time_ms"
+                        )
+                    }
+
+                else:
+
+                    vlm_caption = {
+                        "success": False,
+                        "error": vlm_result.get("error")
+                    }
+
+            except Exception as exc:
+
+                vlm_caption = {
+                    "success": False,
+                    "error": str(exc)
+                }
 
         # ---------------------------------------------
         # CREATE TEMPORARY ANALYSIS SESSION
@@ -247,7 +350,13 @@ def analyze_images():
 
             evidence=evidence,
 
-            result=result
+            result=result,
+
+            overlay=overlay,
+
+            vlm_caption=vlm_caption,
+
+            vlm_knowledge=vlm_knowledge
 
         )
 
@@ -277,6 +386,10 @@ def analyze_images():
             "input_information": image_info,
 
             "evidence": evidence,
+
+            "vlm_caption": vlm_caption,
+
+            "vlm_knowledge": vlm_knowledge,
 
             "visualizations": visualizations,
 

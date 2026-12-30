@@ -237,6 +237,44 @@ function updateMetrics(data) {
     getElement("reliabilitySummary").textContent =
         evidence.reliability_summary;
 
+    const captionEl = getElement("vlmCaption");
+
+    if (captionEl) {
+
+        if (data.vlm_caption && data.vlm_caption.success) {
+
+            captionEl.textContent =
+                `VLM visual summary (${data.vlm_caption.model}): `
+                + data.vlm_caption.caption;
+
+        } else if (data.vlm_caption && data.vlm_caption.error) {
+
+            captionEl.textContent =
+                `VLM caption unavailable: ${data.vlm_caption.error}`;
+
+        } else {
+
+            captionEl.textContent = "";
+
+        }
+
+    }
+
+    const reportBtn = getElement("downloadReportBtn");
+
+    if (reportBtn) {
+
+        reportBtn.disabled = false;
+
+        reportBtn.onclick = () => {
+
+            window.location.href =
+                `/api/report/${GeoReason.analysisId}?format=markdown`;
+
+        };
+
+    }
+
     const badge = getElement("decisionBadge");
 
     const decisions = {
@@ -297,6 +335,15 @@ async function runAnalysis(event) {
     const form = getElement("analysisForm");
 
     const formData = new FormData(form);
+
+    const externalToggle = document.getElementById("externalAI");
+
+    formData.set(
+        "allow_external",
+        externalToggle && externalToggle.checked
+            ? "true"
+            : "false"
+    );
 
     const previousId = GeoReason.analysisId;
 

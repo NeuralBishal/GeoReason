@@ -232,7 +232,7 @@ def ask_question():
     # EXTERNAL PROCESSING PERMISSION
     # ---------------------------------------------
 
-    if category == "visual":
+    if category == "visual" and analysis.get("vlm_knowledge") is None:
 
         if not current_app.config["ENABLE_VQA"]:
 
@@ -253,9 +253,8 @@ def ask_question():
                 "requires_external_processing": True,
 
                 "error": (
-                    "Visual reasoning requires sending "
-                    "both images and the question to Groq. "
-                    "Enable external AI processing to continue."
+                    "Visual reasoning requires running Analyze changes "
+                    "with cloud visual reasoning enabled."
                 )
 
             }, 403)
@@ -272,7 +271,11 @@ def ask_question():
 
         after=analysis["after"],
 
-        evidence=analysis["evidence"]
+        evidence=analysis["evidence"],
+
+        overlay=analysis.get("overlay"),
+
+        vlm_knowledge=analysis.get("vlm_knowledge")
 
     )
 

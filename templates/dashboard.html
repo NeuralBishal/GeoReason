@@ -181,6 +181,22 @@ GeoReason | Analysis Workspace
 
                 </div>
 
+                <div class="field">
+
+                    <label for="reportText">
+                        Temporal report / notes (optional)
+                    </label>
+
+                    <textarea
+                        id="reportText"
+                        name="report_text"
+                        rows="2"
+                        maxlength="1500"
+                        placeholder="Optional field notes or prior report context"
+                    ></textarea>
+
+                </div>
+
                 <button
                     type="submit"
                     class="btn btn-primary btn-full"
@@ -390,6 +406,17 @@ GeoReason | Analysis Workspace
 
                 <p id="reliabilitySummary" class="help-text"></p>
 
+                <p id="vlmCaption" class="help-text"></p>
+
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    id="downloadReportBtn"
+                    disabled
+                >
+                    Download report
+                </button>
+
             </div>
 
         </section>
@@ -443,7 +470,7 @@ GeoReason | Analysis Workspace
 
             <label class="checkbox-label">
 
-                <input type="checkbox" id="externalAI">
+                <input type="checkbox" id="externalAI" checked>
 
                 Enable cloud visual reasoning
 

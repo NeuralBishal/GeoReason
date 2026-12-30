@@ -422,6 +422,53 @@ class VQAService:
     # COMPLETE QUESTION ANSWERING PIPELINE
     # =====================================================
 
+    @staticmethod
+    def answer_from_cached_vlm(question, vlm_knowledge):
+
+        q = question.lower()
+        parts = []
+
+        if any(k in q for k in ("infrastructure", "road", "pier", "dock", "bridge", "port")):
+            if vlm_knowledge.get("infrastructure_development"):
+                parts.append(vlm_knowledge["infrastructure_development"])
+            if vlm_knowledge.get("new_structures"):
+                parts.append(vlm_knowledge["new_structures"])
+        elif any(k in q for k in ("building", "structure", "roof", "house", "construct")):
+            if vlm_knowledge.get("new_structures"):
+                parts.append(vlm_knowledge["new_structures"])
+            if vlm_knowledge.get("infrastructure_development"):
+                parts.append(vlm_knowledge["infrastructure_development"])
+        elif any(k in q for k in ("vegetation", "tree", "water", "shore", "land", "island")):
+            if vlm_knowledge.get("vegetation_and_land"):
+                parts.append(vlm_knowledge["vegetation_and_land"])
+        elif any(k in q for k in ("before", "original", "earlier", "initial")):
+            if vlm_knowledge.get("before_appearance"):
+                parts.append(vlm_knowledge["before_appearance"])
+        elif any(k in q for k in ("where", "region", "area", "side")):
+            if vlm_knowledge.get("dominant_visual_region"):
+                parts.append(vlm_knowledge["dominant_visual_region"])
+
+        if not parts:
+            for key in (
+                "summary",
+                "new_structures",
+                "infrastructure_development",
+                "vegetation_and_land",
+            ):
+                val = vlm_knowledge.get(key)
+                if val and val not in parts:
+                    parts.append(val)
+
+        conf = vlm_knowledge.get("visual_confidence")
+        reason = vlm_knowledge.get("confidence_reason")
+        if conf:
+            parts.append(
+                f"Visual confidence: {conf}"
+                + (f" — {reason}" if reason else "")
+            )
+
+        return "\n\n".join(parts).strip()
+
     def answer(
 
         self,
@@ -432,7 +479,11 @@ class VQAService:
 
         after,
 
-        evidence
+        evidence,
+
+        overlay=None,
+
+        vlm_knowledge=None
 
     ):
 
@@ -487,67 +538,41 @@ class VQAService:
 
             }
 
-        # Visual reasoning
+        # Visual reasoning from cached single-shot VLM JSON
 
-        try:
+        if vlm_knowledge:
 
-            vlm = self.get_vlm()
-
-        except ValueError:
-
-            return {
-
-                "success": False,
-
-                "error": "Visual reasoning is unavailable.",
-
-                "category": "visual",
-
-                "api_used": False
-
-            }
-
-        visual_question = (
-        "Describe the visible geographical features "
-        "relevant to the following user question. "
-        "Only answer its visual component. "
-        "Leave numerical measurements, model behaviour "
-        "and review explanations to the application.\n\n"
-        f"Question: {question}"
-        )
-
-        response = vlm.ask(
-
-            before,
-
-            after,
-
-            evidence,
-
-            visual_question
-
-        )
-
-        response["category"] = "visual"
-
-        response["source"] = "Groq + GeoReason"
-
-        response["api_used"] = True
-
-        response["question"] = question
-
-        if response["success"]:
-
-            grounded = ResponseService.assemble(
-
-                response["answer"],
-
-                evidence
-
+            visual_text = self.answer_from_cached_vlm(
+                normalized,
+                vlm_knowledge
             )
 
-            response["answer"] = grounded["answer"]
+            grounded = ResponseService.assemble(
+                visual_text,
+                evidence
+            )
 
-            response["grounding"] = grounded
+            elapsed = time.perf_counter() - start
 
-        return response
+            return {
+                "success": True,
+                "question": question,
+                "answer": grounded["answer"],
+                "grounding": grounded,
+                "category": "visual",
+                "source": "Cached Qwen VLM + GeoReason",
+                "model": f"{vlm_knowledge.get('model', 'Qwen VLM')} (cached)",
+                "api_used": False,
+                "total_tokens": 0,
+                "response_time_ms": round(elapsed * 1000, 3)
+            }
+
+        return {
+            "success": False,
+            "error": (
+                "No cached VLM visual analysis is available for this session. "
+                "Enable cloud visual reasoning and run Analyze changes again."
+            ),
+            "category": "visual",
+            "api_used": False
+        }

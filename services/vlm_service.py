@@ -1,5 +1,7 @@
 import base64
 import io
+import json
+import re
 import time
 
 import groq
@@ -47,7 +49,7 @@ class VLMService:
     # =====================================================
 
     @staticmethod
-    def encode_image(image):
+    def encode_image(image, max_dim=168):
 
         if not isinstance(image, np.ndarray):
 
@@ -77,18 +79,26 @@ class VLMService:
 
         pil_image = Image.fromarray(image)
 
+        if max_dim and max(pil_image.size) > max_dim:
+
+            pil_image.thumbnail(
+                (max_dim, max_dim),
+                Image.Resampling.LANCZOS
+            )
+
         buffer = io.BytesIO()
 
         pil_image.save(
             buffer,
-            format="PNG"
+            format="JPEG",
+            quality=85
         )
 
         encoded = base64.b64encode(
             buffer.getvalue()
         ).decode("utf-8")
 
-        return f"data:image/png;base64,{encoded}"
+        return f"data:image/jpeg;base64,{encoded}"
 
     # =====================================================
     # BUILD MULTIMODAL REQUEST
@@ -104,7 +114,9 @@ class VLMService:
 
         evidence,
 
-        question
+        question,
+
+        overlay=None
 
     ):
 
@@ -146,29 +158,90 @@ class VLMService:
             EvidenceFusion.get_system_prompt()
         )
 
-        user_prompt = f"""
-Analyze the two satellite images and the supplied
-change detection evidence.
+        user_prompt = (
+            f"Evidence:\n{evidence_context}\n\n"
+            f"Task:\n{question}"
+        )
 
-Image 1 represents the earlier observation.
-Image 2 represents the later observation.
+        user_content = [
 
-Structured evidence:
+            {
 
-{evidence_context}
+                "type": "text",
 
-User question:
+                "text": "Image 1 — Before"
 
-{question}
+            },
 
-Answer the question using visual observations
-and the supplied measurements.
+            {
 
-Clearly distinguish observed visual changes
-from calculated measurements.
+                "type": "image_url",
 
-Avoid unsupported assumptions.
-"""
+                "image_url": {
+
+                    "url": before_encoded
+
+                }
+
+            },
+
+            {
+
+                "type": "text",
+
+                "text": "Image 2 — After"
+
+            },
+
+            {
+
+                "type": "image_url",
+
+                "image_url": {
+
+                    "url": after_encoded
+
+                }
+
+            }
+
+        ]
+
+        if overlay is not None:
+
+            overlay_encoded = self.encode_image(overlay)
+
+            user_content.extend([
+
+                {
+
+                    "type": "text",
+
+                    "text": "Image 3 — Change Mask Overlay"
+
+                },
+
+                {
+
+                    "type": "image_url",
+
+                    "image_url": {
+
+                        "url": overlay_encoded
+
+                    }
+
+                }
+
+            ])
+
+        user_content.append({
+
+            "type": "text",
+
+            "text": user_prompt
+
+        })
 
         messages = [
 
@@ -184,57 +257,7 @@ Avoid unsupported assumptions.
 
                 "role": "user",
 
-                "content": [
-
-                    {
-
-                        "type": "text",
-
-                        "text": "Image 1 — Before"
-
-                    },
-
-                    {
-
-                        "type": "image_url",
-
-                        "image_url": {
-
-                            "url": before_encoded
-
-                        }
-
-                    },
-
-                    {
-
-                        "type": "text",
-
-                        "text": "Image 2 — After"
-
-                    },
-
-                    {
-
-                        "type": "image_url",
-
-                        "image_url": {
-
-                            "url": after_encoded
-
-                        }
-
-                    },
-
-                    {
-
-                        "type": "text",
-
-                        "text": user_prompt
-
-                    }
-
-                ]
+                "content": user_content
 
             }
 
@@ -256,7 +279,9 @@ Avoid unsupported assumptions.
 
         evidence,
 
-        question
+        question,
+
+        overlay=None
 
     ):
 
@@ -270,7 +295,9 @@ Avoid unsupported assumptions.
 
             evidence,
 
-            question
+            question,
+
+            overlay=overlay
 
         )
 
@@ -384,11 +411,13 @@ Avoid unsupported assumptions.
 
         except groq.APIStatusError as error:
 
+            detail = getattr(error, "message", None) or str(error)
+
             return {
 
                 "success": False,
 
-                "error": "Groq API request failed.",
+                "error": f"Groq API request failed ({error.status_code}): {detail}",
 
                 "status_code": error.status_code,
 
@@ -399,6 +428,106 @@ Avoid unsupported assumptions.
                 )
 
             }
+
+    # =====================================================
+    # SINGLE-SHOT STRUCTURED VISUAL ANALYSIS (JSON)
+    # =====================================================
+
+    @staticmethod
+    def _parse_json_response(text):
+
+        cleaned = text.strip()
+
+        fence_match = re.search(
+            r"```(?:json)?\s*(\{.*\})\s*```",
+            cleaned,
+            flags=re.DOTALL
+        )
+
+        if fence_match:
+            cleaned = fence_match.group(1).strip()
+
+        try:
+            parsed = json.loads(cleaned)
+            if isinstance(parsed, dict):
+                return parsed
+        except json.JSONDecodeError:
+            pass
+
+        brace_match = re.search(
+            r"\{.*\}",
+            cleaned,
+            flags=re.DOTALL
+        )
+
+        if brace_match:
+            try:
+                parsed = json.loads(brace_match.group(0))
+                if isinstance(parsed, dict):
+                    return parsed
+            except json.JSONDecodeError:
+                pass
+
+        return None
+
+    def generate_structured_analysis(
+
+        self,
+
+        before,
+
+        after,
+
+        evidence,
+
+        overlay=None
+
+    ):
+
+        question = (
+            "Return ONLY valid JSON with keys: "
+            "summary, before_appearance, new_structures, "
+            "vegetation_and_land, infrastructure_development, "
+            "dominant_visual_region, visual_confidence (High/Medium/Low), "
+            "confidence_reason. No markdown, no numerical percentages."
+        )
+
+        result = self.ask(
+            before,
+            after,
+            evidence,
+            question,
+            overlay=overlay
+        )
+
+        if not result.get("success"):
+            return result
+
+        parsed = self._parse_json_response(result["answer"])
+
+        if parsed is None:
+            parsed = {
+                "summary": result["answer"],
+                "before_appearance": "",
+                "new_structures": "",
+                "vegetation_and_land": "",
+                "infrastructure_development": "",
+                "dominant_visual_region": "",
+                "visual_confidence": "Medium",
+                "confidence_reason": "Returned unstructured visual summary."
+            }
+
+        parsed["model"] = result.get("model")
+        parsed["response_time_ms"] = result.get("response_time_ms")
+        parsed["total_tokens"] = result.get("total_tokens")
+
+        return {
+            "success": True,
+            "knowledge": parsed,
+            "model": result.get("model"),
+            "response_time_ms": result.get("response_time_ms"),
+            "total_tokens": result.get("total_tokens")
+        }
 
     # =====================================================
     # AUTOMATIC CHANGE CAPTIONING
@@ -412,7 +541,9 @@ Avoid unsupported assumptions.
 
         after,
 
-        evidence
+        evidence,
+
+        overlay=None
 
     ):
 
@@ -445,7 +576,9 @@ Avoid unsupported assumptions.
 
                 evidence,
 
-                question
+                question,
+
+                overlay=overlay
 
             )
 

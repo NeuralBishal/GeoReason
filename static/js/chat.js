@@ -77,8 +77,6 @@ window.initializeChat = function () {
 
     document.getElementById("sendBtn").disabled = false;
 
-    document.getElementById("externalAI").checked = false;
-
     const evidence = GeoReason.analysis.evidence;
 
     appendMessage(

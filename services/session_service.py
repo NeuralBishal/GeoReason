@@ -72,7 +72,13 @@ class AnalysisSessionService:
 
         evidence,
 
-        result
+        result,
+
+        overlay=None,
+
+        vlm_caption=None,
+
+        vlm_knowledge=None
 
     ):
 
@@ -94,9 +100,15 @@ class AnalysisSessionService:
 
                 "after": after,
 
+                "overlay": overlay,
+
                 "evidence": evidence,
 
                 "result": result,
+
+                "vlm_caption": vlm_caption,
+
+                "vlm_knowledge": vlm_knowledge,
 
                 "history": [],
 
