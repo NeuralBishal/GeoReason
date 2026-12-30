@@ -108,15 +108,19 @@ def create_app():
 
     from routes.analysis_routes import analysis_bp
 
+    from routes.chat_routes import chat_bp
+
     app.register_blueprint(main_bp)
 
     app.register_blueprint(analysis_bp)
+
+    app.register_blueprint(chat_bp)
 
     print("Main routes registered.")
 
     print("Analysis API registered.")
 
-    # Chat and report blueprints will be added later.
+    print("Chat API registered.")
 
     # -----------------------------------------------------
     # ERROR HANDLING
