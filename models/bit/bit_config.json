@@ -1,0 +1,17 @@
+{
+    "model_name": "BIT Transformer (LEVIR-MCI Fine-Tuned)",
+    "dataset": "LEVIR-MCI (6000/2000/2000)",
+    "checkpoint_file": "best_ckpt_levir_mci.pt",
+    "change_threshold": 0.45,
+    "training_pairs": 4975,
+    "validation_pairs": 1658,
+    "test_pairs": 1659,
+    "training_time_seconds": 1224.99,
+    "validation_best_f1": 0.8776,
+    "test_metrics": {
+        "precision": 0.8677,
+        "recall": 0.8865,
+        "f1": 0.877,
+        "iou": 0.7809
+    }
+}

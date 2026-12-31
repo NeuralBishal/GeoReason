@@ -222,17 +222,18 @@ flowchart TD
 |---|---|
 | `app.py`, `config.py` | Start Flask, load settings, initialize services and register routes |
 | `routes/main_routes.py` | Dashboard, health and model information |
-| `routes/analysis_routes.py` | Accept image pairs and manage analysis records |
+| `routes/analysis_routes.py` | Accept image pairs, select detector (`rf`, `siamese`, `bit`), compare models (`/api/compare-models`), and manage analysis records |
 | `routes/chat_routes.py` | Route questions, suggestions and history |
 | `utils/validators.py`, `utils/image_utils.py` | Validate uploads, process images and build visualizations |
-| `core/change_detection.py`, `core/perturbation.py` | Run the detector and generate controlled shifts |
+| `core/change_detection.py`, `core/perturbation.py` | Run the default Random Forest detector, alignment check, and controlled shifts |
+| `core/bit_detection.py`, `core/siamese_detection.py` | Optional BIT Transformer and Siamese ResNet34 detectors alongside RFC |
 | `core/evidence_fusion.py` | Prepare structured measurements and prompt context |
 | `services/session_service.py` | Keep analyses and chat history scoped to the browser session |
 | `services/vqa_service.py`, `services/vlm_service.py`, `services/response_service.py` | Answer locally, call the vision model when permitted and assemble responses |
 | `templates/base.html`, `templates/dashboard.html` | Page layout and controls |
 | `static/css/style.css`, `static/js/` | Styling, uploads, comparison viewer and chat interactions |
-| `training/`, `training/results/` | Dataset preparation, experiments, tables and figures |
-| `models/` | Trained classifier and its configuration |
+| `training/`, `training/results/` | Dataset preparation, experiments, `train_bit.py` (6k/2k/2k LEVIR-MCI), tables and figures |
+| `models/` | Trained classifiers: `random_forest.joblib` (RFC), `models/bit/`, and `models/siamese_resnet34/` |
 
 ### How the detector works
 

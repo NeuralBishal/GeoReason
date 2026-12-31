@@ -14,7 +14,9 @@ window.GeoReason = {
 
     activeView: "compare",
 
-    processing: false
+    processing: false,
+
+    cache: {}
 
 };
 
@@ -363,14 +365,43 @@ async function runAnalysis(event) {
 
     const externalToggle = document.getElementById("externalAI");
 
-    formData.set(
-        "allow_external",
+    const allowExternal =
         externalToggle && externalToggle.checked
             ? "true"
-            : "false"
-    );
+            : "false";
 
-    const previousId = GeoReason.analysisId;
+    formData.set("allow_external", allowExternal);
+
+    const detector =
+        (formData.get("detector") || "rf").toString();
+
+    const pairKey =
+        `${before.name}:${before.size}:${before.lastModified}`
+        + `|${after.name}:${after.size}:${after.lastModified}`;
+
+    const cacheKey = `${pairKey}|${detector}|${allowExternal}`;
+
+    if (GeoReason.cache[cacheKey]) {
+
+        const cached = GeoReason.cache[cacheKey];
+
+        GeoReason.analysisId = cached.analysis_id;
+
+        GeoReason.analysis = cached;
+
+        GeoReason.visualizations = cached.visualizations;
+
+        updateMetrics(cached);
+
+        window.initializeViewer(cached.visualizations);
+
+        window.initializeChat();
+
+        getElement("exportBtn").disabled = false;
+
+        return;
+
+    }
 
     GeoReason.processing = true;
 
@@ -402,6 +433,8 @@ async function runAnalysis(event) {
 
         }
 
+        GeoReason.cache[cacheKey] = data;
+
         GeoReason.analysisId = data.analysis_id;
 
         GeoReason.analysis = data;
@@ -415,16 +448,6 @@ async function runAnalysis(event) {
         window.initializeChat();
 
         getElement("exportBtn").disabled = false;
-
-        if (previousId && previousId !== data.analysis_id) {
-
-            fetch(`/api/analysis/${previousId}`, {
-
-                method: "DELETE"
-
-            }).catch(console.error);
-
-        }
 
         console.log(
             "GeoReason analysis completed.",

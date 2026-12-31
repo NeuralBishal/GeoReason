@@ -34,6 +34,20 @@ def dashboard():
     )
 
 
+@main_bp.get("/compare")
+def compare_page():
+
+    return render_template(
+
+        "compare.html",
+
+        app_name=current_app.config["APP_NAME"],
+
+        version=current_app.config["APP_VERSION"]
+
+    )
+
+
 # =========================================================
 # APPLICATION HEALTH
 # =========================================================

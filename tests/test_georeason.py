@@ -241,3 +241,71 @@ def test_analyze_chat_and_report_flow(client):
     rep_md = client.get(f"/api/report/{analysis_id}?format=markdown")
     assert rep_md.status_code == 200
     assert b"# GeoReason Change Detection Report" in rep_md.data
+
+
+def test_siamese_detector_route(client):
+    before_arr = np.full((256, 256, 3), 80, dtype=np.uint8)
+    after_arr = before_arr.copy()
+    after_arr[20:90, 20:90] = 230
+
+    resp = client.post(
+        "/api/analyze",
+        data={
+            "before": _make_png_storage(before_arr, "before.png"),
+            "after": _make_png_storage(after_arr, "after.png"),
+            "detector": "siamese",
+            "allow_external": "false",
+        },
+        content_type="multipart/form-data",
+    )
+    assert resp.status_code == 200
+    payload = resp.get_json()
+    assert payload["success"] is True
+    assert "Siamese ResNet34" in payload["evidence"]["detection"]["algorithm"]
+
+
+def test_bit_detector_route(client):
+    before_arr = np.full((256, 256, 3), 80, dtype=np.uint8)
+    after_arr = before_arr.copy()
+    after_arr[20:90, 20:90] = 230
+
+    resp = client.post(
+        "/api/analyze",
+        data={
+            "before": _make_png_storage(before_arr, "before.png"),
+            "after": _make_png_storage(after_arr, "after.png"),
+            "detector": "bit",
+            "allow_external": "false",
+        },
+        content_type="multipart/form-data",
+    )
+    assert resp.status_code == 200
+    payload = resp.get_json()
+    assert payload["success"] is True
+    assert "BIT Transformer" in payload["evidence"]["detection"]["algorithm"]
+
+
+def test_compare_models_route(client):
+    before_arr = np.full((256, 256, 3), 80, dtype=np.uint8)
+    after_arr = before_arr.copy()
+    after_arr[20:90, 20:90] = 230
+
+    resp = client.post(
+        "/api/compare-models",
+        data={
+            "before": _make_png_storage(before_arr, "before.png"),
+            "after": _make_png_storage(after_arr, "after.png"),
+        },
+        content_type="multipart/form-data",
+    )
+    assert resp.status_code == 200
+    payload = resp.get_json()
+    assert payload["success"] is True
+    for key in ("rf", "siamese", "bit"):
+        assert key in payload["models"]
+        assert payload["models"][key]["success"] is True
+        assert payload["models"][key]["overlay"].startswith("data:image/png;base64,")
+
+    page = client.get("/compare")
+    assert page.status_code == 200
+    assert b"3-Model Side-by-Side Comparison" in page.data

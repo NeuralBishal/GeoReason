@@ -142,6 +142,20 @@ GeoReason | Analysis Workspace
 
                 <div class="field">
 
+                    <label for="detectorSelect">
+                        Detection model
+                    </label>
+
+                    <select id="detectorSelect" name="detector">
+                        <option value="rf" selected>Random Forest (RFC — Default)</option>
+                        <option value="siamese">Siamese ResNet34 (Pretrained)</option>
+                        <option value="bit">BIT Transformer (LEVIR)</option>
+                    </select>
+
+                </div>
+
+                <div class="field">
+
                     <label for="location">
                         Location (optional)
                     </label>
