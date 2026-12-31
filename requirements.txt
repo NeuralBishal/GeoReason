@@ -5,7 +5,7 @@ gunicorn
 # Machine learning
 numpy
 pandas
-scikit-learn
+scikit-learn==1.9.1
 scipy
 joblib
 

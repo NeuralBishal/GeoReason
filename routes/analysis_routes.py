@@ -150,7 +150,8 @@ def analyze_images():
         visualizations = generate_visualizations(
             before,
             after,
-            result
+            result,
+            overlay=overlay
         )
         visualization_ms = (
             time.perf_counter() - visualization_start

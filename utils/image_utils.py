@@ -140,14 +140,15 @@ def generate_heatmap(values, colormap="inferno"):
 
 # GENERATE ALL DASHBOARD VISUALIZATIONS
 
-def generate_visualizations(before, after, result):
+def generate_visualizations(before, after, result, overlay=None):
     mask = result["mask"]
     probability = result["probability_map"]
     agreement = result["agreement_map"]
-    overlay = generate_overlay(
-        after,
-        mask
-    )
+    if overlay is None:
+        overlay = generate_overlay(
+            after,
+            mask
+        )
     probability_heatmap = generate_heatmap(
         probability,
         colormap="inferno"

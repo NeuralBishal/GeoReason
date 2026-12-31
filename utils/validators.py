@@ -84,6 +84,13 @@ def validate_image(file, label="Image"):
                 image_format = image.format
                 image.verify()
 
+            file.stream.seek(0)
+
+            with Image.open(file.stream) as exif_image:
+                exif = exif_image.getexif()
+                if exif and exif.get(274) in (5, 6, 7, 8):
+                    width, height = height, width
+
         return {
             "width": width,
             "height": height,

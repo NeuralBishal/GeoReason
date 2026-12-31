@@ -61,27 +61,46 @@ class EvidenceFusion:
                 "remained below the reporting threshold."
             )
 
+        active_locations = result.get("active_locations") or []
+
         if status == "exact":
+            secondary = [
+                loc for loc in active_locations
+                if loc != location
+            ]
+            secondary_note = (
+                f" Secondary changes also appear in {', '.join(secondary)}."
+                if secondary else ""
+            )
             return (
                 f"Approximately {percentage:.2f}% of the "
                 "image was classified as changed. "
                 f"The dominant change is located in the "
-                f"{location} region."
+                f"{location} region.{secondary_note}"
             )
 
         if status == "regional":
+            active_note = (
+                f" Active regions: {', '.join(active_locations)}."
+                if active_locations else ""
+            )
             return (
                 f"Approximately {percentage:.2f}% of the "
                 "image was classified as changed. "
                 f"Change is concentrated in the {location}. "
-                "The exact grid cell remains uncertain."
+                f"The exact grid cell remains uncertain.{active_note}"
             )
+
+        active_note = (
+            f" Active regions: {', '.join(active_locations)}."
+            if active_locations else ""
+        )
 
         return (
             f"Approximately {percentage:.2f}% of the "
             "image was classified as changed. "
             "A reliable dominant location was withheld. "
-            f"{result['reason']}"
+            f"{result['reason']}{active_note}"
         )
 
     # GENERATE RELIABILITY EXPLANATION
@@ -180,6 +199,10 @@ class EvidenceFusion:
                 "decision": result["status"],
                 "dominant_location":
                     result["location"],
+                "active_locations":
+                    result.get("active_locations", []),
+                "active_cells":
+                    result.get("active_cells", []),
                 "grid_size": "3x3",
                 "perturbation_pixels":
                     Config.PERTURBATION_SHIFT,
@@ -205,7 +228,9 @@ class EvidenceFusion:
                 ),
                 "review_required":
                     result["review_required"],
-                "reason": result["reason"]
+                "reason": result["reason"],
+                "alignment_warning":
+                    result.get("alignment_warning")
             },
             "summary":
                 cls.generate_summary(result),

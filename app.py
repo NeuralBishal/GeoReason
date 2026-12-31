@@ -113,12 +113,19 @@ def create_app():
     print("=" * 65)
     return app
 
-# APPLICATION INSTANCE
-app = create_app()
+# LAZY APPLICATION INSTANCE (AVOIDS DOUBLE INIT ON IMPORT)
+def __getattr__(name):
+    if name == "app":
+        instance = create_app()
+        globals()["app"] = instance
+        return instance
+    raise AttributeError(
+        f"module {__name__!r} has no attribute {name!r}"
+    )
 
 # LOCAL DEVELOPMENT SERVER
 if __name__ == "__main__":
-    app.run(
+    create_app().run(
         host=Config.HOST,
         port=Config.PORT,
         debug=Config.DEBUG,
