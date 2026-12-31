@@ -230,8 +230,16 @@ function updateMetrics(data) {
     getElement("timeMetric").textContent =
         `${(data.performance.total_processing_ms / 1000).toFixed(2)}s`;
 
+    const activeLocations =
+        Array.isArray(spatial.active_locations)
+        && spatial.active_locations.length > 0
+            ? spatial.active_locations.join(", ")
+            : null;
+
     getElement("locationMetric").textContent =
-        spatial.dominant_location || "Not reported";
+        activeLocations
+        || spatial.dominant_location
+        || "Not reported";
 
     getElement("disagreementMetric").textContent =
         `${reliability.pixel_disagreement_percentage.toFixed(2)}%`;
@@ -250,7 +258,9 @@ function updateMetrics(data) {
         evidence.summary;
 
     getElement("reliabilitySummary").textContent =
-        evidence.reliability_summary;
+        reliability.alignment_warning
+            ? `${evidence.reliability_summary} Warning: ${reliability.alignment_warning}`
+            : evidence.reliability_summary;
 
     const captionEl = getElement("vlmCaption");
 

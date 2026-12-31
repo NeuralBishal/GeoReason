@@ -25,8 +25,9 @@ def load(split):
     jobs=[g for g in index[split] if not all(Path(i[0]).exists() for i in g)]
     with ThreadPoolExecutor(4) as pool: list(pool.map(group_read,jobs))
     return [i[0][2:] for i in index[split][0]]
-names=load('val')
-print('Validation pairs',len(names))
+if __name__ == "__main__":
+    names=load('val')
+    print('Validation pairs',len(names))
 
 # %% Cell 4
 def pair(name):
@@ -80,9 +81,10 @@ def benchmark(files,threshold=42,output=None,method=detect):
         with open(output,'w',newline='') as f:
             w=csv.DictWriter(f,fieldnames=rows[0]);w.writeheader();w.writerows(rows)
     return rows
-assert not detect(*[pair(names[0])[0]]*2).any()
-assert explain(np.zeros((256,256),bool))[1] is None
-validation=benchmark(names,output='validation.csv')
+if __name__ == "__main__":
+    assert not detect(*[pair(names[0])[0]]*2).any()
+    assert explain(np.zeros((256,256),bool))[1] is None
+    validation=benchmark(names,output='validation.csv')
 
 # %% Cell 6
 # Frozen BIT detector: replaces the Random Forest training cell.
@@ -96,83 +98,84 @@ import torch
 import torch.nn.functional as F
 from PIL import Image
 
-# 1) Get the official BIT implementation.
-BIT_REPO = Path("BIT_CD")
-if not BIT_REPO.exists():
-    subprocess.run(
-        ["git", "clone", "https://github.com/justchenhao/BIT_CD.git", str(BIT_REPO)],
-        check=True
-    )
+if __name__ == "__main__":
+    # 1) Get the official BIT implementation.
+    BIT_REPO = Path("BIT_CD")
+    if not BIT_REPO.exists():
+        subprocess.run(
+            ["git", "clone", "https://github.com/justchenhao/BIT_CD.git", str(BIT_REPO)],
+            check=True
+        )
 
-if str(BIT_REPO.resolve()) not in sys.path:
-    sys.path.insert(0, str(BIT_REPO.resolve()))
+    if str(BIT_REPO.resolve()) not in sys.path:
+        sys.path.insert(0, str(BIT_REPO.resolve()))
 
-# The upstream implementation imports einops.
-try:
-    import einops
-except ImportError:
-    subprocess.check_call([sys.executable, "-m", "pip", "install", "einops==0.3.0"])
-    import einops
-
-from models.networks import define_G
-
-# 2) Select device.
-device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-print("BIT device:", device)
-if device.type == "cuda":
-    print("GPU:", torch.cuda.get_device_name(0))
-
-# 3) Download the official LEVIR pretrained checkpoint.
-# Official BIT README links this checkpoint as best_ckpt.pt.
-CHECKPOINT_DIR = Path("checkpoints/BIT_LEVIR")
-CHECKPOINT_DIR.mkdir(parents=True, exist_ok=True)
-CHECKPOINT_PATH = CHECKPOINT_DIR / "best_ckpt.pt"
-
-if not CHECKPOINT_PATH.exists():
+    # The upstream implementation imports einops.
     try:
-        import gdown
+        import einops
     except ImportError:
-        subprocess.check_call([sys.executable, "-m", "pip", "install", "gdown"])
-        import gdown
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "einops==0.3.0"])
+        import einops
 
-    BIT_GDRIVE_ID = "1IVdF5a3e1_7DiSndtMkhpZuCSgDLLFcg"
-    gdown.download(
-        id=BIT_GDRIVE_ID,
-        output=str(CHECKPOINT_PATH),
-        quiet=False
+    from models.networks import define_G
+
+    # 2) Select device.
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    print("BIT device:", device)
+    if device.type == "cuda":
+        print("GPU:", torch.cuda.get_device_name(0))
+
+    # 3) Download the official LEVIR pretrained checkpoint.
+    # Official BIT README links this checkpoint as best_ckpt.pt.
+    CHECKPOINT_DIR = Path("checkpoints/BIT_LEVIR")
+    CHECKPOINT_DIR.mkdir(parents=True, exist_ok=True)
+    CHECKPOINT_PATH = CHECKPOINT_DIR / "best_ckpt.pt"
+
+    if not CHECKPOINT_PATH.exists():
+        try:
+            import gdown
+        except ImportError:
+            subprocess.check_call([sys.executable, "-m", "pip", "install", "gdown"])
+            import gdown
+
+        BIT_GDRIVE_ID = "1IVdF5a3e1_7DiSndtMkhpZuCSgDLLFcg"
+        gdown.download(
+            id=BIT_GDRIVE_ID,
+            output=str(CHECKPOINT_PATH),
+            quiet=False
+        )
+
+    if not CHECKPOINT_PATH.exists() or CHECKPOINT_PATH.stat().st_size < 1_000_000:
+        raise FileNotFoundError(
+            f"BIT checkpoint was not downloaded correctly: {CHECKPOINT_PATH}. "
+            "Download best_ckpt.pt from the official BIT repository and place it there."
+        )
+
+    # 4) Build the exact BIT architecture used by the official demo checkpoint.
+    # Do not change net_G unless you also have a checkpoint trained for that architecture.
+    bit_args = SimpleNamespace(
+        net_G="base_transformer_pos_s4_dd8_dedim8",
+        gpu_ids=[]
     )
+    net_G = define_G(args=bit_args, gpu_ids=[])
 
-if not CHECKPOINT_PATH.exists() or CHECKPOINT_PATH.stat().st_size < 1_000_000:
-    raise FileNotFoundError(
-        f"BIT checkpoint was not downloaded correctly: {CHECKPOINT_PATH}. "
-        "Download best_ckpt.pt from the official BIT repository and place it there."
-    )
+    checkpoint = torch.load(CHECKPOINT_PATH, map_location="cpu")
+    if "model_G_state_dict" not in checkpoint:
+        raise KeyError(
+            "Unexpected checkpoint format. Expected key 'model_G_state_dict'; "
+            f"found keys: {list(checkpoint.keys())[:20]}"
+        )
 
-# 4) Build the exact BIT architecture used by the official demo checkpoint.
-# Do not change net_G unless you also have a checkpoint trained for that architecture.
-bit_args = SimpleNamespace(
-    net_G="base_transformer_pos_s4_dd8_dedim8",
-    gpu_ids=[]
-)
-net_G = define_G(args=bit_args, gpu_ids=[])
+    net_G.load_state_dict(checkpoint["model_G_state_dict"], strict=True)
+    net_G = net_G.to(device)
+    net_G.eval()
 
-checkpoint = torch.load(CHECKPOINT_PATH, map_location="cpu")
-if "model_G_state_dict" not in checkpoint:
-    raise KeyError(
-        "Unexpected checkpoint format. Expected key 'model_G_state_dict'; "
-        f"found keys: {list(checkpoint.keys())[:20]}"
-    )
+    # Freeze parameters explicitly. No optimizer or fine-tuning is performed.
+    for parameter in net_G.parameters():
+        parameter.requires_grad_(False)
 
-net_G.load_state_dict(checkpoint["model_G_state_dict"], strict=True)
-net_G = net_G.to(device)
-net_G.eval()
-
-# Freeze parameters explicitly. No optimizer or fine-tuning is performed.
-for parameter in net_G.parameters():
-    parameter.requires_grad_(False)
-
-print("Loaded pretrained BIT checkpoint:", CHECKPOINT_PATH)
-print("Parameters:", sum(p.numel() for p in net_G.parameters()) / 1e6, "million")
+    print("Loaded pretrained BIT checkpoint:", CHECKPOINT_PATH)
+    print("Parameters:", sum(p.numel() for p in net_G.parameters()) / 1e6, "million")
 
 # 5) Preprocess exactly as the official BIT data pipeline:
 # RGB -> float [0,1] -> normalize with mean=0.5, std=0.5 -> [-1,1].
@@ -235,29 +238,31 @@ def learned(a, b, threshold):
     probability = bit_probability(a, b)
     return probability >= threshold
 
-# Preserve the original split names for the untouched-test exclusion check.
-train_names = load("train")
-test_names = load("test")
+if __name__ == "__main__":
+    # Preserve the original split names for the untouched-test exclusion check.
+    train_names = load("train")
+    test_names = load("test")
 
 # Tune threshold only on the existing 12-pair validation set.
 def f1(rows):
     tp, fp, fn = [sum(r[k] for r in rows) for k in ("tp", "fp", "fn")]
     return 2 * tp / max(1, 2 * tp + fp + fn)
 
-scores = {}
-for q in (0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75):
-    scores[q] = f1(benchmark(names, q, method=learned))
+if __name__ == "__main__":
+    scores = {}
+    for q in (0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75):
+        scores[q] = f1(benchmark(names, q, method=learned))
 
-best = max(scores, key=scores.get)
-print("Validation threshold scores:", scores)
-print("Selected validation threshold:", best)
+    best = max(scores, key=scores.get)
+    print("Validation threshold scores:", scores)
+    print("Selected validation threshold:", best)
 
-# Keep the existing captions dictionary for the later optional language experiment.
-with open("LEVIR-MCI-dataset_LevirCCcaptions.json") as f:
-    refs = {
-        x["filename"]: [s["raw"].strip() for s in x["sentences"]]
-        for x in json.load(f)["images"]
-    }
+    # Keep the existing captions dictionary for the later optional language experiment.
+    with open("LEVIR-MCI-dataset_LevirCCcaptions.json") as f:
+        refs = {
+            x["filename"]: [s["raw"].strip() for s in x["sentences"]]
+            for x in json.load(f)["images"]
+        }
 
 # %% Cell 8
 # GeoReason: use only the level of location detail that survives small shifts.
@@ -272,10 +277,11 @@ def decide(votes):
         ids=[c for c in range(9) if (c//3==k if k<3 else c%3==k-3)]
         if sum(v in ids for v in valid)>=4: return 'band',bands[k],ids
     return 'review','no stable location',[]
-assert decide([0,0,0,0,None])[0]=='cell'
-assert decide([0,1,2,1,None])[1]=='upper third'
-assert decide([2,5,8,8,None])[1]=='right third'
-assert decide([0,4,8,None,None])[0]=='review'
+if __name__ == "__main__":
+    assert decide([0,0,0,0,None])[0]=='cell'
+    assert decide([0,1,2,1,None])[1]=='upper third'
+    assert decide([2,5,8,8,None])[1]=='right third'
+    assert decide([0,4,8,None,None])[0]=='review'
 
 def shift(img,dy,dx):
     h,w=img.shape[:2]
@@ -315,10 +321,11 @@ def run_gate(files):
     for r in rows:
         if r['level']!='review' or r['changed']:print(r['pair'],r['votes'],r['caption'])
     return rows
-probe=np.zeros((256,256),bool)
-probe[:30,220:]=True
-assert sizes(probe).argmax()==2
-pilot_locations=run_gate(names+test_names)
+if __name__ == "__main__":
+    probe=np.zeros((256,256),bool)
+    probe[:30,220:]=True
+    assert sizes(probe).argmax()==2
+    pilot_locations=run_gate(names+test_names)
 
 # %% Cell 10
 #@title Inspect a pair and its five location votes
@@ -349,10 +356,11 @@ def inspect_pair(name,reveal=False):
     print(name,caption)
     print('Original, up, down, left, right:',[cells[v] if v is not None else 'no vote' for v in votes])
     if reveal:print('Reference for human review only:',refs[name][0])
-inspect_pair(names[sample-1],reveal)
-print('Illustrative votes only, not dataset results')
-for v in [[0,0,0,1,0],[0,1,2,0,1],[0,1,4,6,None]]:
-    print([cells[x] if x is not None else 'no vote' for x in v], '=>',decide(v)[1])
+if __name__ == "__main__":
+    inspect_pair(names[sample-1],reveal)
+    print('Illustrative votes only, not dataset results')
+    for v in [[0,0,0,1,0],[0,1,2,0,1],[0,1,4,6,None]]:
+        print([cells[x] if x is not None else 'no vote' for x in v], '=>',decide(v)[1])
 
 # %% Cell 12
 fresh=[[['A_test_001635.png', 210332297, 103606, 38575061, 8]], [['B_test_001635.png', 465935718, 133835, 1561296485, 8]], [['label_test_001635.png', 527184822, 100, 2999550460, 8]], [['A_test_000782.png', 115340791, 132890, 290662187, 8]], [['B_test_000782.png', 379763013, 147849, 1899829380, 8]], [['label_test_000782.png', 526368287, 100, 2999550460, 8]], [['A_test_000145.png', 20819559, 136792, 521758556, 8]], [['B_test_000145.png', 292480400, 156683, 206265752, 8]], [['label_test_000145.png', 525468565, 100, 2999550460, 8]], [['A_test_001005.png', 139602071, 102280, 4092793883, 8]], [['B_test_001005.png', 401418467, 64074, 2303275541, 8]], [['label_test_001005.png', 526511279, 100, 2999550460, 8]], [['A_test_000138.png', 19697693, 163193, 2421781750, 8]], [['B_test_000138.png', 291444117, 148011, 98579126, 8]], [['label_test_000138.png', 525466676, 100, 2999550460, 8]], [['A_test_000183.png', 25507956, 127267, 3710675540, 8]], [['B_test_000183.png', 297933215, 138268, 2567562776, 8]], [['label_test_000183.png', 525507886, 100, 2999550460, 8]], [['A_test_000544.png', 81313556, 159114, 1831090226, 8]], [['B_test_000544.png', 349930255, 150899, 270331119, 8]], [['label_test_000544.png', 526002756, 2523, 3161023904, 8]], [['A_test_001030.png', 142116464, 112085, 2598233200, 8]], [['B_test_001030.png', 403327334, 85270, 325956901, 8]], [['label_test_001030.png', 526521452, 100, 2999550460, 8]], [['A_test_000851.png', 123342678, 119381, 2796050135, 8]], [['B_test_000851.png', 387078500, 111824, 4169866341, 8]], [['label_test_000851.png', 526430886, 1669, 3939968113, 8]], [['A_test_000805.png', 118064167, 136623, 3713766505, 8]], [['B_test_000805.png', 382312159, 86028, 2129480668, 8]], [['label_test_000805.png', 526399528, 168, 126845935, 8]], [['A_test_001505.png', 196874730, 158299, 719959952, 8]], [['B_test_001505.png', 452717005, 139314, 559381020, 8]], [['label_test_001505.png', 527070887, 875, 269440332, 8]], [['A_test_001886.png', 242391427, 168711, 1725031993, 8]], [['B_test_001886.png', 494973314, 150858, 2185243830, 8]], [['label_test_001886.png', 527383013, 2298, 2054386997, 8]], [['A_test_001170.png', 158454284, 128243, 2417865272, 8]], [['B_test_001170.png', 418479060, 143809, 1144523704, 8]], [['label_test_001170.png', 526754726, 3385, 3557783173, 8]], [['A_test_000375.png', 53819212, 157828, 2982438259, 8]], [['B_test_000375.png', 324901363, 154909, 1854369272, 8]], [['label_test_000375.png', 525780300, 648, 4097238991, 8]], [['A_test_000881.png', 126480024, 124160, 3880274443, 8]], [['B_test_000881.png', 390269629, 126882, 3256387119, 8]], [['label_test_000881.png', 526472130, 100, 2999550460, 8]], [['A_test_001826.png', 234162978, 161554, 3023635282, 8]], [['B_test_001826.png', 488245180, 154508, 1242919694, 8]], [['label_test_001826.png', 527310531, 5078, 799862121, 8]], [['A_test_000386.png', 55569753, 169997, 3211801310, 8]], [['B_test_000386.png', 326568946, 150069, 3464003995, 8]], [['label_test_000386.png', 525795470, 295, 588358906, 8]], [['A_test_001799.png', 230433576, 154860, 229326480, 8]], [['B_test_001799.png', 484956952, 133134, 2915078528, 8]], [['label_test_001799.png', 527287775, 1049, 1352361916, 8]], [['A_test_001526.png', 198956605, 154535, 4288802562, 8]], [['B_test_001526.png', 454554415, 133752, 662764873, 8]], [['label_test_001526.png', 527079785, 100, 2999550460, 8]], [['A_test_000248.png', 33978744, 160730, 1464443751, 8]], [['B_test_000248.png', 307049179, 139985, 2261670093, 8]], [['label_test_000248.png', 525603422, 555, 553628325, 8]], [['A_test_001640.png', 210854920, 98415, 1148639869, 8]], [['B_test_001640.png', 466659234, 141645, 3945675479, 8]], [['label_test_001640.png', 527190940, 2807, 3973556282, 8]], [['A_test_000439.png', 64291460, 172840, 3045970306, 8]], [['B_test_000439.png', 334394730, 146749, 3944987531, 8]], [['label_test_000439.png', 525846551, 100, 2999550460, 8]], [['A_test_002038.png', 259755216, 94843, 3084749442, 8]], [['B_test_002038.png', 512801906, 104456, 855118208, 8]], [['label_test_002038.png', 527488588, 100, 2999550460, 8]], [['A_test_001038.png', 142976631, 122886, 3739724237, 8]], [['B_test_001038.png', 403976916, 97127, 4271934434, 8]], [['label_test_001038.png', 526524176, 100, 2999550460, 8]], [['A_test_001254.png', 170665205, 169639, 1294157624, 8]], [['B_test_001254.png', 429461232, 149966, 1371109913, 8]], [['label_test_001254.png', 526856208, 100, 2999550460, 8]], [['A_test_000226.png', 30478237, 167696, 4244833937, 8]], [['B_test_000226.png', 303959246, 151230, 731143122, 8]], [['label_test_000226.png', 525586539, 234, 2387800281, 8]], [['A_test_000046.png', 5710809, 167385, 390857421, 8]], [['B_test_000046.png', 278467049, 158372, 2169443618, 8]], [['label_test_000046.png', 525396168, 535, 1730775576, 8]], [['A_test_001312.png', 179536043, 162724, 1461221925, 8]], [['B_test_001312.png', 436751851, 149664, 823749061, 8]], [['label_test_001312.png', 526912016, 3023, 1300785108, 8]], [['A_test_001592.png', 205498681, 163471, 1865407068, 8]], [['B_test_001592.png', 460414328, 151619, 1428350043, 8]], [['label_test_001592.png', 527098843, 4898, 2042950087, 8]], [['A_test_000997.png', 138698335, 132933, 1340083565, 8]], [['B_test_000997.png', 400607882, 122936, 3174845253, 8]], [['label_test_000997.png', 526507292, 268, 961914086, 8]], [['A_test_001286.png', 175752105, 166652, 3257591448, 8]], [['B_test_001286.png', 433778794, 132036, 157494682, 8]], [['label_test_001286.png', 526897676, 100, 2999550460, 8]], [['A_test_001988.png', 253960407, 107451, 2885265592, 8]], [['B_test_001988.png', 506368667, 111141, 4123900945, 8]], [['label_test_001988.png', 527458658, 100, 2999550460, 8]], [['A_test_002022.png', 257955320, 110525, 871982032, 8]], [['B_test_002022.png', 510838422, 139935, 2588481820, 8]], [['label_test_002022.png', 527485457, 100, 2999550460, 8]], [['A_test_002061.png', 262642240, 97817, 896782438, 8]], [['B_test_002061.png', 515676061, 129840, 2665218582, 8]], [['label_test_002061.png', 527492965, 100, 2999550460, 8]], [['A_test_001308.png', 178842646, 169837, 435168589, 8]], [['B_test_001308.png', 436188564, 139620, 181724264, 8]], [['label_test_001308.png', 526909813, 457, 2690248998, 8]], [['A_test_001068.png', 146438096, 119072, 742712780, 8]], [['B_test_001068.png', 406575560, 148320, 2836840620, 8]], [['label_test_001068.png', 526545621, 4688, 2031131174, 8]], [['A_test_001730.png', 220914920, 162167, 3720634211, 8]], [['B_test_001730.png', 477179638, 136062, 316347191, 8]], [['label_test_001730.png', 527258037, 100, 2999550460, 8]], [['A_test_002127.png', 271666248, 107082, 2042720433, 8]], [['B_test_002127.png', 524238358, 102364, 572137135, 8]], [['label_test_002127.png', 527504969, 100, 2999550460, 8]], [['A_test_000225.png', 30311237, 166923, 3096488637, 8]], [['B_test_000225.png', 303806759, 152410, 974939541, 8]], [['label_test_000225.png', 525586358, 100, 2999550460, 8]], [['A_test_001933.png', 248693559, 119708, 2784033299, 8]], [['B_test_001933.png', 500559894, 144628, 2813119736, 8]], [['label_test_001933.png', 527434796, 3470, 948775754, 8]]]
@@ -376,8 +384,9 @@ def final_study():
     supported=(gain>=1 and wrong('adaptive_hit')<=wrong('single_hit') and count('single_hit')>0 and count('adaptive_hit')>=.8*count('single_hit'))
     print('Pilot criteria met:',supported)
     return rows
-if RUN_FINAL:
-    final_rows=final_study()
+if __name__ == "__main__":
+    if RUN_FINAL:
+        final_rows=final_study()
 
 # %% Cell 15
 def control(files):
@@ -395,8 +404,9 @@ def control(files):
     for k in ['single_alarm','strict_alarm','adaptive_alarm']:
         print(k,sum(r[k] for r in rows),'of',len(rows))
     return rows
-if RUN_FINAL:
-    controls=control([r['pair'] for r in final_rows])
-else:
-    print('Enable RUN_FINAL in section 6 and run it first to score the 40 controls.')
+if __name__ == "__main__":
+    if RUN_FINAL:
+        controls=control([r['pair'] for r in final_rows])
+    else:
+        print('Enable RUN_FINAL in section 6 and run it first to score the 40 controls.')
 

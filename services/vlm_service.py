@@ -511,6 +511,7 @@ class VLMService:
                 "summary": result["answer"],
                 "before_appearance": "",
                 "new_structures": "",
+                "object_counts": "",
                 "vegetation_and_land": "",
                 "infrastructure_development": "",
                 "dominant_visual_region": "",

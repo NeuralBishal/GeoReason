@@ -154,7 +154,7 @@ def get_dominant_cell(
 # GRID EVIDENCE
 # =========================================================
 
-def get_grid_evidence(mask):
+def get_grid_evidence(mask, active_share_threshold=10.0):
 
     mask = validate_mask(mask)
 
@@ -179,6 +179,37 @@ def get_grid_evidence(mask):
             dtype=float
         )
 
+    active_cells = []
+
+    if total_changed > 0:
+
+        for cell_index in range(9):
+
+            row_idx, col_idx = divmod(cell_index, 3)
+
+            cell_pixels = int(grid[row_idx, col_idx])
+
+            share = float(distribution[row_idx, col_idx])
+
+            if cell_pixels > 0 and share >= active_share_threshold:
+
+                active_cells.append({
+
+                    "cell": cell_index,
+
+                    "location": CELL_NAMES[cell_index],
+
+                    "changed_pixels": cell_pixels,
+
+                    "share_percentage": round(share, 2)
+
+                })
+
+        active_cells.sort(
+            key=lambda item: item["changed_pixels"],
+            reverse=True
+        )
+
     return {
 
         "change_percentage": fraction * 100,
@@ -193,6 +224,12 @@ def get_grid_evidence(mask):
 
         "dominant_location":
             CELL_NAMES.get(dominant_cell),
+
+        "active_cells": active_cells,
+
+        "active_locations": [
+            item["location"] for item in active_cells
+        ],
 
         "eligible": dominant_cell is not None
 
@@ -501,7 +538,11 @@ def vote_from_masks(
 
         "change_areas": areas,
 
-        "grid_evidence": evidence
+        "grid_evidence": evidence,
+
+        "active_cells": evidence[0]["active_cells"],
+
+        "active_locations": evidence[0]["active_locations"]
 
     })
 

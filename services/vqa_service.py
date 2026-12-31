@@ -248,17 +248,34 @@ class VQAService:
 
             location = spatial["dominant_location"]
 
+            active_locations = spatial.get("active_locations") or []
+
             if decision == "exact":
+
+                secondary = [
+                    loc for loc in active_locations
+                    if loc != location
+                ]
+
+                secondary_note = (
+                    f" Secondary changes also appear in {', '.join(secondary)}."
+                    if secondary else ""
+                )
 
                 return (
 
                     f"The dominant change is located "
 
-                    f"in the {location} region."
+                    f"in the {location} region.{secondary_note}"
 
                 )
 
             if decision == "regional":
+
+                active_note = (
+                    f" Active regions: {', '.join(active_locations)}."
+                    if active_locations else ""
+                )
 
                 return (
 
@@ -266,7 +283,7 @@ class VQAService:
 
                     f"{location}. The exact grid cell "
 
-                    "remains uncertain."
+                    f"remains uncertain.{active_note}"
 
                 )
 
@@ -328,11 +345,15 @@ class VQAService:
                 "classification_threshold"
             ]
 
+            from core.feature_extraction import get_feature_names
+
+            feature_count = len(get_feature_names())
+
             return (
 
                 f"GeoReason uses a {algorithm} classifier "
 
-                "with 33 handcrafted temporal, colour "
+                f"with {feature_count} handcrafted temporal, colour "
 
                 "and texture features. The classification "
 
@@ -442,7 +463,12 @@ class VQAService:
         q = question.lower()
         parts = []
 
-        if any(k in q for k in ("infrastructure", "road", "pier", "dock", "bridge", "port")):
+        if any(k in q for k in ("how many", "count", "number")):
+            if vlm_knowledge.get("object_counts"):
+                parts.append(str(vlm_knowledge["object_counts"]))
+            if vlm_knowledge.get("new_structures"):
+                parts.append(vlm_knowledge["new_structures"])
+        elif any(k in q for k in ("infrastructure", "road", "pier", "dock", "bridge", "port")):
             if vlm_knowledge.get("infrastructure_development"):
                 parts.append(vlm_knowledge["infrastructure_development"])
             if vlm_knowledge.get("new_structures"):
@@ -450,6 +476,8 @@ class VQAService:
         elif any(k in q for k in ("building", "structure", "roof", "house", "construct")):
             if vlm_knowledge.get("new_structures"):
                 parts.append(vlm_knowledge["new_structures"])
+            if vlm_knowledge.get("object_counts"):
+                parts.append(str(vlm_knowledge["object_counts"]))
             if vlm_knowledge.get("infrastructure_development"):
                 parts.append(vlm_knowledge["infrastructure_development"])
         elif any(k in q for k in ("vegetation", "tree", "water", "shore", "land", "island")):
@@ -466,12 +494,13 @@ class VQAService:
             for key in (
                 "summary",
                 "new_structures",
+                "object_counts",
                 "infrastructure_development",
                 "vegetation_and_land",
             ):
                 val = vlm_knowledge.get(key)
-                if val and val not in parts:
-                    parts.append(val)
+                if val and str(val) not in parts:
+                    parts.append(str(val))
 
         conf = vlm_knowledge.get("visual_confidence")
         reason = vlm_knowledge.get("confidence_reason")

@@ -242,7 +242,9 @@ def analyze_images():
 
             after,
 
-            result
+            result,
+
+            overlay=overlay
 
         )
 

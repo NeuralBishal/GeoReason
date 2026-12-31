@@ -361,6 +361,11 @@ class ChangeDetectionEngine:
 
         # Application-level interpretation
 
+        alignment_warning = self.check_alignment(
+            before,
+            after
+        )
+
         areas = voting["change_areas"]
 
         minimum_area = Config.MIN_CHANGE_AREA * 100
@@ -459,6 +464,15 @@ class ChangeDetectionEngine:
             "grid_evidence":
                 voting["grid_evidence"][0],
 
+            "active_cells":
+                voting.get("active_cells", []),
+
+            "active_locations":
+                voting.get("active_locations", []),
+
+            "alignment_warning":
+                alignment_warning,
+
             "perturbation_areas": {
 
                 name: item["change_percentage"]
@@ -470,6 +484,36 @@ class ChangeDetectionEngine:
             "inference_ms": elapsed * 1000
 
         }
+
+    # =====================================================
+    # LIGHTWEIGHT ALIGNMENT / MIRRORING PRE-CHECK
+    # =====================================================
+
+    @staticmethod
+    def check_alignment(before, after):
+
+        g_before = before.mean(axis=2)
+        g_after = after.mean(axis=2)
+        g_flipped = np.fliplr(g_after)
+
+        def _corr(a, b):
+            a_c = a - a.mean()
+            b_c = b - b.mean()
+            denom = np.sqrt((a_c ** 2).sum() * (b_c ** 2).sum())
+            if denom < 1e-6:
+                return 0.0
+            return float((a_c * b_c).sum() / denom)
+
+        corr_normal = _corr(g_before, g_after)
+        corr_flipped = _corr(g_before, g_flipped)
+
+        if corr_flipped > corr_normal + 0.15 and corr_flipped > 0.35:
+            return (
+                "After image appears horizontally mirrored relative to "
+                "Before image; pixel-level change results may be unreliable."
+            )
+
+        return None
 
     # =====================================================
     # MODEL INFORMATION

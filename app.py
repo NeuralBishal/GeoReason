@@ -226,10 +226,22 @@ def create_app():
 
 
 # =========================================================
-# APPLICATION INSTANCE
+# LAZY APPLICATION INSTANCE (AVOIDS DOUBLE INIT ON IMPORT)
 # =========================================================
 
-app = create_app()
+def __getattr__(name):
+
+    if name == "app":
+
+        instance = create_app()
+
+        globals()["app"] = instance
+
+        return instance
+
+    raise AttributeError(
+        f"module {__name__!r} has no attribute {name!r}"
+    )
 
 
 # =========================================================
@@ -238,7 +250,7 @@ app = create_app()
 
 if __name__ == "__main__":
 
-    app.run(
+    create_app().run(
 
         host=Config.HOST,
 
