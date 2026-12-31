@@ -14,7 +14,8 @@ window.GeoReason = {
 
     activeView: "compare",
 
-    processing: false
+    processing: false,
+
 
 };
 
@@ -39,6 +40,8 @@ async function checkSystemHealth() {
     const indicator = getElement("systemIndicator");
 
     const status = getElement("systemStatus");
+
+    if (!indicator || !status) return;
 
     try {
 
@@ -74,6 +77,30 @@ async function checkSystemHealth() {
 
 
 // =====================================================
+// DYNAMIC RESOLUTION INDICATOR
+// =====================================================
+
+window.GeoReason.dimensions = { before: null, after: null };
+
+function updateResolutionLabels() {
+
+    const dims = window.GeoReason.dimensions;
+    const hintDims = getElement("uploadResolutionDims");
+    const viewerRes = getElement("viewerResolution");
+
+    const parts = [];
+    if (dims.before) parts.push(`Before: ${dims.before}`);
+    if (dims.after) parts.push(`After: ${dims.after}`);
+
+    if (parts.length > 0) {
+        const text = parts.join(" · ");
+        if (hintDims) hintDims.textContent = text;
+        if (viewerRes) viewerRes.textContent = text;
+    }
+
+}
+
+// =====================================================
 // IMAGE UPLOAD PREVIEWS
 // =====================================================
 
@@ -90,6 +117,14 @@ function initializeUpload(type) {
     const zone = input.closest(".upload-zone");
 
     let previewURL = null;
+
+    preview.addEventListener("load", () => {
+        if (preview.naturalWidth && preview.naturalHeight) {
+            window.GeoReason.dimensions[type] =
+                `${preview.naturalWidth} × ${preview.naturalHeight}`;
+            updateResolutionLabels();
+        }
+    });
 
     input.addEventListener("change", () => {
 
@@ -191,6 +226,19 @@ function showError(message) {
 
 function updateMetrics(data) {
 
+    const metricsGrid = getElement("metricsGrid");
+    const evidencePanel = getElement("spatialEvidencePanel");
+
+    if (metricsGrid) {
+        metricsGrid.hidden = false;
+        metricsGrid.classList.add("panel-reveal");
+    }
+
+    if (evidencePanel) {
+        evidencePanel.hidden = false;
+        evidencePanel.classList.add("panel-reveal");
+    }
+
     const evidence = data.evidence;
 
     const detection = evidence.detection;
@@ -205,12 +253,42 @@ function updateMetrics(data) {
     getElement("pixelMetric").textContent =
         detection.changed_pixels.toLocaleString();
 
-    getElement("stabilityMetric").textContent =
-        spatial.agreement_percentage !== null
+    const stabilityEl = getElement("stabilityMetric");
+    const stabilityTip = getElement("stabilityTooltip");
 
-            ? `${spatial.agreement_percentage.toFixed(0)}%`
+    if (spatial.agreement_percentage !== null) {
+        stabilityEl.textContent = `${spatial.agreement_percentage.toFixed(0)}%`;
+        if (stabilityTip) {
+            stabilityTip.title =
+                `${spatial.supporting_votes} of ${spatial.total_predictions} shifted predictions agree on the dominant region.`;
+        }
+    } else {
+        stabilityEl.textContent = "N/A";
+        if (stabilityTip) {
+            stabilityTip.title =
+                `Withheld: ${reliability.reason}`;
+        }
+    }
 
-            : "N/A";
+    const reviewBanner = getElement("reviewAlertBanner");
+    if (reviewBanner) {
+        if (spatial.decision === "review" || reliability.alignment_warning) {
+            const msgParts = [];
+            if (spatial.decision === "review") {
+                msgParts.push(
+                    `Review required (${reliability.pixel_disagreement_percentage.toFixed(2)}% pixel disagreement): ${reliability.reason}`
+                );
+            }
+            if (reliability.alignment_warning) {
+                msgParts.push(`Alignment warning: ${reliability.alignment_warning}`);
+            }
+            reviewBanner.textContent = msgParts.join(" · ");
+            reviewBanner.hidden = false;
+        } else {
+            reviewBanner.textContent = "";
+            reviewBanner.hidden = true;
+        }
+    }
 
     getElement("timeMetric").textContent =
         `${(data.performance.total_processing_ms / 1000).toFixed(2)}s`;
@@ -235,7 +313,47 @@ function updateMetrics(data) {
         evidence.summary;
 
     getElement("reliabilitySummary").textContent =
-        evidence.reliability_summary;
+        reliability.alignment_warning
+            ? `${evidence.reliability_summary} Warning: ${reliability.alignment_warning}`
+            : evidence.reliability_summary;
+
+    const captionEl = getElement("vlmCaption");
+
+    if (captionEl) {
+
+        if (data.vlm_caption && data.vlm_caption.success) {
+
+            captionEl.textContent =
+                `VLM visual summary (${data.vlm_caption.model}): `
+                + data.vlm_caption.caption;
+
+        } else if (data.vlm_caption && data.vlm_caption.error) {
+
+            captionEl.textContent =
+                `VLM caption unavailable: ${data.vlm_caption.error}`;
+
+        } else {
+
+            captionEl.textContent = "";
+
+        }
+
+    }
+
+    const reportBtn = getElement("downloadReportBtn");
+
+    if (reportBtn) {
+
+        reportBtn.disabled = false;
+
+        reportBtn.onclick = () => {
+
+            window.location.href =
+                `/api/report/${GeoReason.analysisId}?format=markdown`;
+
+        };
+
+    }
 
     const badge = getElement("decisionBadge");
 
@@ -298,7 +416,14 @@ async function runAnalysis(event) {
 
     const formData = new FormData(form);
 
-    const previousId = GeoReason.analysisId;
+    const externalToggle = document.getElementById("externalAI");
+
+    const allowExternal =
+        externalToggle && externalToggle.checked
+            ? "true"
+            : "false";
+
+    formData.set("allow_external", allowExternal);
 
     GeoReason.processing = true;
 
@@ -330,9 +455,16 @@ async function runAnalysis(event) {
 
         }
 
+        
+
         GeoReason.analysisId = data.analysis_id;
 
         GeoReason.analysis = data;
+        window.initializeCaption();
+        getElement("pdfBtn").disabled = false;
+        getElement("pdfBtn").onclick = () => {
+            window.location.href = "/api/report/" + encodeURIComponent(data.analysis_id) + "/pdf";
+        };
 
         GeoReason.visualizations = data.visualizations;
 
@@ -341,18 +473,8 @@ async function runAnalysis(event) {
         window.initializeViewer(data.visualizations);
 
         window.initializeChat();
-        window.initializeCaption();
+
         getElement("exportBtn").disabled = false;
-
-        if (previousId && previousId !== data.analysis_id) {
-
-            fetch(`/api/analysis/${previousId}`, {
-
-                method: "DELETE"
-
-            }).catch(console.error);
-
-        }
 
         console.log(
             "GeoReason analysis completed.",
@@ -382,7 +504,7 @@ async function runAnalysis(event) {
 // EXPORT ANALYSIS JSON
 // =====================================================
 
-function exportJSON() {
+function exportAnalysis() {
 
     if (!GeoReason.analysis) return;
 
@@ -491,31 +613,118 @@ document.addEventListener("DOMContentLoaded", () => {
         exportAnalysis
     );
 
+    const inspector = getElement("rightInspector");
+    const inspectorToggleBtn = getElement("inspectorToggleBtn");
+    const closeInspectorBtn = getElement("closeInspectorBtn");
+    const evidenceTabBtn = getElement("inspectorTabEvidenceBtn");
+    const chatTabBtn = getElement("inspectorTabChatBtn");
+    const evidencePane = getElement("spatialEvidencePanel");
+    const chatPane = getElement("chatDrawer");
+
+    function switchInspectorTab(tab) {
+        const isEvidence = tab === "evidence";
+        if (evidenceTabBtn && chatTabBtn) {
+            evidenceTabBtn.classList.toggle("active", isEvidence);
+            evidenceTabBtn.setAttribute("aria-selected", String(isEvidence));
+            chatTabBtn.classList.toggle("active", !isEvidence);
+            chatTabBtn.setAttribute("aria-selected", String(!isEvidence));
+        }
+        if (evidencePane) evidencePane.hidden = !isEvidence;
+        if (chatPane) chatPane.hidden = isEvidence;
+    }
+
+    function setInspectorOpen(open) {
+        if (!inspector) return;
+        inspector.classList.toggle("is-open", open);
+        if (inspectorToggleBtn) {
+            inspectorToggleBtn.setAttribute("aria-expanded", String(open));
+        }
+    }
+
+    if (evidenceTabBtn) {
+        evidenceTabBtn.addEventListener("click", () => switchInspectorTab("evidence"));
+    }
+
+    if (chatTabBtn) {
+        chatTabBtn.addEventListener("click", () => switchInspectorTab("chat"));
+    }
+
+    if (inspectorToggleBtn) {
+        inspectorToggleBtn.addEventListener("click", () => {
+            const isOpen = inspector && inspector.classList.contains("is-open");
+            if (!isOpen) switchInspectorTab("chat");
+            setInspectorOpen(!isOpen);
+        });
+    }
+
+    if (closeInspectorBtn) {
+        closeInspectorBtn.addEventListener("click", () => setInspectorOpen(false));
+    }
+
+    // Direct drag-and-drop onto center canvas (1 or 2 images)
+    const viewerDropZone = getElement("viewerDropZone");
+    if (viewerDropZone) {
+        viewerDropZone.addEventListener("dragover", event => {
+            event.preventDefault();
+            viewerDropZone.classList.add("dragging");
+        });
+
+        viewerDropZone.addEventListener("dragleave", () => {
+            viewerDropZone.classList.remove("dragging");
+        });
+
+        viewerDropZone.addEventListener("drop", event => {
+            event.preventDefault();
+            viewerDropZone.classList.remove("dragging");
+
+            const files = Array.from(event.dataTransfer.files || []).filter(
+                f => /\.(png|jpe?g|webp)$/i.test(f.name) || (f.type && f.type.startsWith("image/"))
+            );
+
+            if (files.length === 0) {
+                showError("Please drop PNG, JPG, or WebP images.");
+                return;
+            }
+
+            const beforeInput = getElement("beforeInput");
+            const afterInput = getElement("afterInput");
+
+            function assignFile(input, file) {
+                const dt = new DataTransfer();
+                dt.items.add(file);
+                input.files = dt.files;
+                input.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+
+            if (files.length >= 2) {
+                assignFile(beforeInput, files[0]);
+                assignFile(afterInput, files[1]);
+            } else if (!beforeInput.files.length) {
+                assignFile(beforeInput, files[0]);
+            } else {
+                assignFile(afterInput, files[0]);
+            }
+        });
+    }
+
 });
 
 // =========================================================
-// DEMONSTRATION SAMPLE LOADER
+// DEMONSTRATION SAMPLE LOADER (AUTO-LOAD ON SELECT)
 // =========================================================
 
 async function loadSampleImages() {
 
     const selector = document.getElementById("sampleSelector");
-    const button = document.getElementById("loadSampleBtn");
     const errorBox = document.getElementById("analysisError");
 
     const sample = selector.value;
 
-    if (!sample) {
-        errorBox.textContent = "Please select a sample first.";
+    if (!sample || GeoReason.processing) {
         return;
     }
 
-    if (GeoReason.processing || button.disabled) {
-        return;
-    }
-
-    button.disabled = true;
-    button.textContent = "Loading...";
+    selector.disabled = true;
     errorBox.textContent = "";
 
     try {
@@ -571,6 +780,8 @@ async function loadSampleImages() {
         document.getElementById("location").value = "";
         document.getElementById("beforeDate").value = "";
         document.getElementById("afterDate").value = "";
+        const reportEl = document.getElementById("reportText");
+        if (reportEl) reportEl.value = "";
 
         // Reset external AI consent
 
@@ -588,8 +799,7 @@ async function loadSampleImages() {
 
     } finally {
 
-        button.disabled = false;
-        button.textContent = "Load sample";
+        selector.disabled = false;
 
     }
 
@@ -602,429 +812,10 @@ async function loadSampleImages() {
 
 document.addEventListener("DOMContentLoaded", () => {
 
-    const button = document.getElementById("loadSampleBtn");
+    const selector = document.getElementById("sampleSelector");
 
-    if (button) {
-        button.addEventListener("click", loadSampleImages);
+    if (selector) {
+        selector.addEventListener("change", loadSampleImages);
     }
 
 });
-
-// =========================================================
-// GEOREASON EXPORT MANAGEMENT
-// =========================================================
-
-let pdfExportRunning = false;
-
-
-// =========================================================
-// CREATE EXPORT MENU
-// =========================================================
-
-function initializeExportMenu() {
-
-    const exportButton = document.getElementById(
-        "exportBtn"
-    );
-
-    if (!exportButton || document.getElementById("exportMenu")) {
-        return;
-    }
-
-    const wrapper = document.createElement("div");
-
-    wrapper.className = "export-wrapper";
-
-    exportButton.parentNode.insertBefore(
-        wrapper,
-        exportButton
-    );
-
-    wrapper.appendChild(exportButton);
-
-    exportButton.setAttribute("aria-expanded", "false");
-
-    exportButton.setAttribute("aria-controls", "exportMenu");
-
-    const menu = document.createElement("div");
-
-    menu.id = "exportMenu";
-
-    menu.className = "export-menu";
-
-    menu.hidden = true;
-
-    menu.innerHTML = `
-
-        <div class="export-menu-header">
-
-            Export analysis
-
-        </div>
-
-        <button
-            type="button"
-            class="export-option"
-            id="exportPdfBtn"
-        >
-
-            <div class="export-icon pdf-icon">
-                PDF
-            </div>
-
-            <div class="export-description">
-
-                <strong>PDF Report</strong>
-
-                <span>
-                    Complete analysis with visualizations
-                </span>
-
-            </div>
-
-        </button>
-
-        <button
-            type="button"
-            class="export-option"
-            id="exportJsonBtn"
-        >
-
-            <div class="export-icon json-icon">
-                { }
-            </div>
-
-            <div class="export-description">
-
-                <strong>JSON Data</strong>
-
-                <span>
-                    Structured analysis and measurements
-                </span>
-
-            </div>
-
-        </button>
-
-        <div
-            id="exportStatus"
-            class="export-status"
-            role="status"
-            hidden
-        ></div>
-
-    `;
-
-    wrapper.appendChild(menu);
-
-
-    // -------------------------------------------------
-    // PDF EXPORT
-    // -------------------------------------------------
-
-    document.getElementById(
-        "exportPdfBtn"
-    ).addEventListener(
-
-        "click",
-
-        exportPDF
-
-    );
-
-
-    // -------------------------------------------------
-    // JSON EXPORT
-    // -------------------------------------------------
-
-    document.getElementById(
-        "exportJsonBtn"
-    ).addEventListener("click", () => {
-
-        exportJSON();
-
-        closeExportMenu();
-
-    });
-
-
-    // -------------------------------------------------
-    // CLOSE MENU WHEN CLICKING OUTSIDE
-    // -------------------------------------------------
-
-    document.addEventListener("click", event => {
-
-        if (!wrapper.contains(event.target)) {
-
-            closeExportMenu();
-
-        }
-
-    });
-
-
-    // -------------------------------------------------
-    // ESCAPE KEY SUPPORT
-    // -------------------------------------------------
-
-    document.addEventListener("keydown", event => {
-
-        if (event.key === "Escape" && !menu.hidden) {
-
-            closeExportMenu();
-
-            exportButton.focus();
-
-        }
-
-    });
-
-}
-
-
-// =========================================================
-// TOGGLE EXPORT MENU
-// =========================================================
-
-function exportAnalysis() {
-
-    if (!GeoReason.analysisId || GeoReason.processing) {
-
-        return;
-
-    }
-
-    const menu = document.getElementById("exportMenu");
-
-    if (!menu) {
-
-        return;
-
-    }
-
-    menu.hidden = !menu.hidden;
-
-    document.getElementById(
-        "exportBtn"
-    ).setAttribute(
-
-        "aria-expanded",
-
-        String(!menu.hidden)
-
-    );
-
-    if (!pdfExportRunning) {
-
-        document.getElementById(
-            "exportStatus"
-        ).hidden = true;
-
-    }
-
-}
-
-
-// =========================================================
-// CLOSE EXPORT MENU
-// =========================================================
-
-function closeExportMenu() {
-
-    const menu = document.getElementById("exportMenu");
-
-    if (menu) {
-
-        menu.hidden = true;
-
-    }
-
-    document.getElementById(
-        "exportBtn"
-    )?.setAttribute("aria-expanded", "false");
-
-}
-
-
-// =========================================================
-// EXPORT PDF REPORT
-// =========================================================
-
-async function exportPDF() {
-
-    if (
-
-        !GeoReason.analysisId ||
-
-        GeoReason.processing ||
-
-        pdfExportRunning
-
-    ) {
-
-        return;
-
-    }
-
-    const analysisId = GeoReason.analysisId;
-
-    const button = document.getElementById(
-        "exportPdfBtn"
-    );
-
-    const status = document.getElementById(
-        "exportStatus"
-    );
-
-    pdfExportRunning = true;
-
-    button.disabled = true;
-
-    status.hidden = false;
-
-    status.className = "export-status";
-
-    status.textContent = "Generating PDF report...";
-
-    const controller = new AbortController();
-
-    const timeout = setTimeout(() => {
-
-        controller.abort();
-
-    }, 60000);
-
-
-    try {
-
-        const response = await fetch(
-
-            `/api/report/${encodeURIComponent(analysisId)}/pdf`,
-
-            {
-
-                method: "GET",
-
-                signal: controller.signal,
-
-                cache: "no-store"
-
-            }
-
-        );
-
-        if (!response.ok) {
-
-            const error = await response.json().catch(
-                () => ({})
-            );
-
-            throw new Error(
-
-                error.error ||
-
-                "Unable to generate PDF report."
-
-            );
-
-        }
-
-        const contentType = response.headers.get(
-            "Content-Type"
-        );
-
-        if (!contentType?.includes("application/pdf")) {
-
-            throw new Error(
-                "Server returned an invalid PDF response."
-            );
-
-        }
-
-        const blob = await response.blob();
-
-        if (analysisId !== GeoReason.analysisId) {
-
-            status.hidden = true;
-
-            return;
-
-        }
-
-        const url = URL.createObjectURL(blob);
-
-        const link = document.createElement("a");
-
-        const timestamp = new Date()
-            .toISOString()
-            .replace(/[:.]/g, "-");
-
-        link.href = url;
-
-        link.download =
-            `GeoReason_Report_${timestamp}.pdf`;
-
-        document.body.appendChild(link);
-
-        link.click();
-
-        link.remove();
-
-        setTimeout(() => {
-
-            URL.revokeObjectURL(url);
-
-        }, 5000);
-
-        status.className = "export-status export-success";
-
-        status.textContent = "✓ PDF download started";
-
-        setTimeout(() => {
-
-            if (!pdfExportRunning) {
-
-                closeExportMenu();
-
-            }
-
-        }, 1500);
-
-    } catch (error) {
-
-        console.error("PDF export failed:", error);
-
-        status.className = "export-status export-error";
-
-        status.textContent =
-
-            error.name === "AbortError"
-
-                ? "Report generation timed out."
-
-                : error.message;
-
-    } finally {
-
-        clearTimeout(timeout);
-
-        pdfExportRunning = false;
-
-        button.disabled = false;
-
-    }
-
-}
-
-
-// =========================================================
-// INITIALIZE EXPORT COMPONENTS
-// =========================================================
-
-document.addEventListener(
-
-    "DOMContentLoaded",
-
-    initializeExportMenu
-
-);

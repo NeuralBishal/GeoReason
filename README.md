@@ -5,9 +5,16 @@ ACM India Winter School 2026 · IIIT Allahabad · Multimodal and Reasoning-Aware
 
 GeoReason compares two aligned images of the same place taken at different times. It marks likely changes, estimates how much of the image changed, and checks whether it can reliably name one dominant region. Users can inspect the evidence and ask questions in a Flask dashboard.
 
-For example, a new roof appears in the upper left of one demonstration pair. The detector marks 1,980 of 65,536 pixels as changed (3.02%). All five alignment checks select the upper-left grid cell. In a second example, roads and buildings appear across the scene. GeoReason reports 37.13% change and withholds a single location.
+For example, a new roof appears in the upper left of one demonstration pair. The detector marks 1,948 of 65,536 pixels as changed (2.97%). All five alignment checks select the upper-left grid cell. In a second example, roads and buildings appear across the scene. GeoReason reports 37.13% change and withholds a single location.
 
 [Setup](#setup) · [First analysis](#first-analysis) · [Architecture](#architecture) · [Experiments](#experiments) · [Troubleshooting](#troubleshooting) · [Contributing](#contributing)
+
+## Integration build
+Use a separate Python 3.12 environment. The updated forest requires scikit-learn 1.9.1. Run `python -m pytest -q -rs` at the repository root. Docker serves the forest only. The comparison page shows unavailable models without substituting predictions.
+
+Local optional detectors require compatible PyTorch and torchvision. Supply trusted tensor-only checkpoints at `models/siamese_resnet34/siamese_resnet34.pt` and `models/bit/best_ckpt_levir_mci.pt` (or `best_ckpt.pt`). BIT also needs the matching upstream `BIT_CD/models/networks.py`, its repository and dependencies including einops. These assets are absent from PR #1. Run the three neural tests with matching assets before release.
+
+Cloud VQA starts off. If enabled during analysis, GeoReason sends both images, an overlay, evidence and metadata including notes to Groq. A cached summary can answer predefined questions locally. Other follow-ups can send context and the question. Explicit caption generation uses the stored images. Keep private material out of cloud requests.
 
 ## What you need
 
@@ -84,7 +91,7 @@ Use the repository’s requirements file for installation. If the Groq import al
 | groq | Hosted image interpretation |
 | pytest | Automated tests where present |
 
-The team’s reference run used Python 3.12.16, NumPy 2.6.0, SciPy 1.18.1, pandas 3.1.2, OpenCV 5.1.0 and scikit-learn 1.10.0. These are recorded versions from one machine. Match the training environment when loading a saved model, especially scikit-learn. Retrain locally if the versions are incompatible.
+The team’s reference run used Python 3.12.16, NumPy 2.4.6, SciPy 1.18.1, pandas 3.1.2, OpenCV 5.1.0 and scikit-learn 1.9.1. These are recorded versions from one machine. Match the training environment when loading a saved model, especially scikit-learn. Retrain locally if the versions are incompatible.
 
 ### 4. Configure your private environment
 
@@ -154,7 +161,7 @@ Look for `status: healthy` and `detection_engine: true`. Check [model informatio
 ## First analysis
 
 1. Select two aligned images of the same footprint. Put the earlier image in **Before** and the later image in **After**. PNG, JPEG and WebP are supported. Stay below the 16 MiB combined upload limit.
-2. Enter location and dates only if known. Click **Analyze changes**. Alternatively, choose a demonstration and click **Load sample** to run it automatically.
+2. Enter location and dates only if known. Click **Analyze changes**. Alternatively, choose a demonstration and it runs automatically.
 3. Drag **Compare** to inspect the scene. Use **Overlay** and **Mask** to see which pixels the detector selected. **Probability** shows model scores, **Agreement** shows stability across shifts, and **Difference** shows visual differences that may include lighting changes.
 4. Enable **Spatial grid** and ask “Where is the dominant change?” or “How reliable is this prediction?” These questions use stored evidence.
 5. For shareable data, enable **cloud visual reasoning** and ask “What appeared in the upper left?” Check the description against the imagery. Leave cloud access off for local questions.
@@ -180,9 +187,9 @@ print("Prepared four demonstration pairs.")
 
 | Demo | Test ID | Predicted area | Expected location outcome |
 |---|---|---:|---|
-| Isolated construction | 000032 | 3.02% | Upper left, 5/5 votes |
+| Isolated construction | 000032 | 2.97% | Upper left, 5/5 votes |
 | Residential development | 000004 | 37.13% | Review, agreement unavailable |
-| Urban expansion | 000018 | 30.04% | Lower left |
+| Urban expansion | 000018 | 30.11% | Lower left |
 | Unchanged landscape | 000001 | 0.00% | No significant change |
 
 These are predictions from the reference model. For example, the annotation for 000032 covers 2.68%. The model finds the main building but also flags a few extra patches.
@@ -222,17 +229,18 @@ flowchart TD
 |---|---|
 | `app.py`, `config.py` | Start Flask, load settings, initialize services and register routes |
 | `routes/main_routes.py` | Dashboard, health and model information |
-| `routes/analysis_routes.py` | Accept image pairs and manage analysis records |
+| `routes/analysis_routes.py` | Accept image pairs, select detector (`rf`, `siamese`, `bit`), compare models (`/api/compare-models`), and manage analysis records |
 | `routes/chat_routes.py` | Route questions, suggestions and history |
 | `utils/validators.py`, `utils/image_utils.py` | Validate uploads, process images and build visualizations |
-| `core/change_detection.py`, `core/perturbation.py` | Run the detector and generate controlled shifts |
+| `core/change_detection.py`, `core/perturbation.py` | Run the default Random Forest detector, alignment check, and controlled shifts |
+| `core/bit_detection.py`, `core/siamese_detection.py` | Optional BIT Transformer and Siamese ResNet34 detectors alongside RFC |
 | `core/evidence_fusion.py` | Prepare structured measurements and prompt context |
 | `services/session_service.py` | Keep analyses and chat history scoped to the browser session |
 | `services/vqa_service.py`, `services/vlm_service.py`, `services/response_service.py` | Answer locally, call the vision model when permitted and assemble responses |
 | `templates/base.html`, `templates/dashboard.html` | Page layout and controls |
 | `static/css/style.css`, `static/js/` | Styling, uploads, comparison viewer and chat interactions |
-| `training/`, `training/results/` | Dataset preparation, experiments, tables and figures |
-| `models/` | Trained classifier and its configuration |
+| `training/`, `training/results/` | Dataset preparation, experiments, `train_bit.py` (6k/2k/2k LEVIR-MCI), tables and figures |
+| `models/` | Trained classifiers: `random_forest.joblib` (RFC), `models/bit/`, and `models/siamese_resnet34/` |
 
 ### How the detector works
 
@@ -259,7 +267,9 @@ The task requires a changed/unchanged decision at each location. We had labelled
 
 SimCLR and CLIP could provide learned representations for a future detector. They would need an additional localization method and evaluation. YOLO could address a different question about individual objects. We did not benchmark those systems or train a deep segmentation network.
 
-## Experiments
+## Experiments (previous Random Forest checkpoint)
+
+These historical scores do not evaluate the updated PR #1 model. Repeat on the shared holdout before making accuracy claims.
 
 ### Dataset and split
 
@@ -327,6 +337,10 @@ The same development set was examined repeatedly. A larger untouched evaluation 
 
 | Method | Endpoint | Use |
 |---|---|---|
+| POST | `/api/compare-models` | Run available detectors |
+| POST | `/api/chat/caption` | Generate a caption with explicit permission |
+| GET | `/api/report/<analysis_id>/pdf` | Download PDF |
+| GET | `/api/report/<analysis_id>` | JSON or ?format=markdown |
 | GET | `/health` | Check service readiness |
 | GET | `/api/model-info` | Inspect model configuration |
 | POST | `/api/analyze` | Upload multipart fields `before` and `after` |
@@ -369,7 +383,7 @@ with requests.Session() as client:
             "allow_external": False,
         }, timeout=15)
         reply.raise_for_status()
-        print(reply.json())  # Expect approximately 3.02% with the reference model
+        print(reply.json())  # Expect approximately 2.97% with the reference model
     finally:
         client.delete(url, timeout=10).raise_for_status()
     assert client.get(url, timeout=10).status_code == 404

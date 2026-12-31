@@ -78,20 +78,29 @@
 
         <div class="header-actions">
 
-            <div class="system-indicator" id="systemIndicator">
+            <button
+                type="button"
+                class="btn btn-subtle"
+                id="inspectorToggleBtn"
+                aria-label="Toggle Evidence & AI Assistant panel"
+                aria-expanded="false"
+            >
+                <svg
+                    viewBox="0 0 24 24"
+                    class="icon"
+                    aria-hidden="true"
+                >
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                </svg>
 
-                <span class="status-dot"></span>
-
-                <span id="systemStatus">
-                    Connecting...
-                </span>
-
-            </div>
+                AI Assistant
+            </button>
 
             <button
                 type="button"
-                class="btn btn-secondary"
+                class="btn btn-subtle"
                 id="newAnalysisBtn"
+                aria-label="Start a new analysis"
             >
 
                 <svg
@@ -103,27 +112,6 @@
                 </svg>
 
                 New Analysis
-
-            </button>
-
-            <button
-                type="button"
-                class="btn btn-primary"
-                id="exportBtn"
-                disabled
-            >
-
-                <svg
-                    viewBox="0 0 24 24"
-                    class="icon"
-                    aria-hidden="true"
-                >
-                    <path d="M12 3v12"/>
-                    <path d="m7 10 5 5 5-5"/>
-                    <path d="M4 16v4h16v-4"/>
-                </svg>
-
-                Export
 
             </button>
 
