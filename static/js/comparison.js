@@ -25,7 +25,50 @@ window.initializeViewer = function (visualizations) {
         "comparisonSlider"
     ).value = 50;
 
+    document.querySelectorAll(".view-tab").forEach(tab => {
+        tab.disabled = false;
+    });
+
     switchView("compare");
+
+};
+
+window.highlightSpatialRegion = function (regionText) {
+
+    if (!GeoReason.visualizations) return;
+
+    switchView("overlay");
+
+    const grid = document.getElementById("spatialGrid");
+    const gridToggle = document.getElementById("gridToggle");
+    if (grid && gridToggle) {
+        gridToggle.checked = true;
+        grid.hidden = false;
+    }
+
+    const cellMap = {
+        "upper left": 0, "upper centre": 1, "upper center": 1, "upper right": 2,
+        "middle left": 3, "centre": 4, "center": 4, "middle right": 5,
+        "lower left": 6, "lower centre": 7, "lower center": 7, "lower right": 8
+    };
+
+    const key = Object.keys(cellMap).find(k => regionText.toLowerCase().includes(k));
+    if (key !== undefined && grid) {
+        const idx = cellMap[key];
+        const row = Math.floor(idx / 3);
+        const col = idx % 3;
+        let highlight = grid.querySelector(".grid-cell-highlight");
+        if (!highlight) {
+            highlight = document.createElement("div");
+            highlight.className = "grid-cell-highlight";
+            grid.appendChild(highlight);
+        }
+        highlight.style.top = `${row * 33.3333}%`;
+        highlight.style.left = `${col * 33.3333}%`;
+        highlight.classList.remove("pulse");
+        void highlight.offsetWidth;
+        highlight.classList.add("pulse");
+    }
 
 };
 
@@ -145,6 +188,7 @@ function switchView(view) {
 
 }
 
+window.switchView = switchView;
 
 // =====================================================
 // DRAGGABLE COMPARISON
@@ -180,9 +224,30 @@ function initializeComparisonControls() {
 
         tab.addEventListener("click", () => {
 
+            if (tab.disabled) return;
+
             switchView(tab.dataset.view);
 
         });
+
+    });
+
+    document.addEventListener("keydown", event => {
+
+        if (!GeoReason.visualizations) return;
+
+        const tag = event.target && event.target.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+        const targetTab = document.querySelector(
+            `.view-tab[data-shortcut="${event.key}"]`
+        );
+
+        if (targetTab && !targetTab.disabled) {
+            event.preventDefault();
+            switchView(targetTab.dataset.view);
+        }
 
     });
 

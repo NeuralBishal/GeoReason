@@ -322,9 +322,7 @@ def analyze_images():
         }), 400
 
 
-# =========================================================
 # COMPARE ALL THREE MODELS (RF, SIAMESE, BIT)
-# =========================================================
 
 @analysis_bp.post("/compare-models")
 def compare_models():
@@ -377,17 +375,16 @@ def compare_models():
                 "error": str(exc),
             }
 
-    print("\n=== 3-MODEL COMPARISON ===")
     for key, item in comparison.items():
         if item.get("success"):
-            print(
-                f"[{key.upper()}] {item['model']} | "
-                f"change={item['change_percentage']:.2f}% ({item['changed_pixels']} px) | "
-                f"status={item['status']} | loc={item['location']} | "
-                f"active={item['active_locations']} | {item['inference_ms']}ms"
+            current_app.logger.debug(
+                "[%s] %s | change=%.2f%% (%d px) | status=%s | loc=%s | %.2fms",
+                key.upper(), item["model"], item["change_percentage"],
+                item["changed_pixels"], item["status"], item["location"],
+                item["inference_ms"],
             )
         else:
-            print(f"[{key.upper()}] ERROR: {item.get('error')}")
+            current_app.logger.debug("[%s] ERROR: %s", key.upper(), item.get("error"))
 
     response = jsonify({
         "success": True,

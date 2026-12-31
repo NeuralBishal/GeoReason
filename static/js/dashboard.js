@@ -78,6 +78,30 @@ async function checkSystemHealth() {
 
 
 // =====================================================
+// DYNAMIC RESOLUTION INDICATOR
+// =====================================================
+
+window.GeoReason.dimensions = { before: null, after: null };
+
+function updateResolutionLabels() {
+
+    const dims = window.GeoReason.dimensions;
+    const hintDims = getElement("uploadResolutionDims");
+    const viewerRes = getElement("viewerResolution");
+
+    const parts = [];
+    if (dims.before) parts.push(`Before: ${dims.before}`);
+    if (dims.after) parts.push(`After: ${dims.after}`);
+
+    if (parts.length > 0) {
+        const text = parts.join(" · ");
+        if (hintDims) hintDims.textContent = text;
+        if (viewerRes) viewerRes.textContent = text;
+    }
+
+}
+
+// =====================================================
 // IMAGE UPLOAD PREVIEWS
 // =====================================================
 
@@ -94,6 +118,14 @@ function initializeUpload(type) {
     const zone = input.closest(".upload-zone");
 
     let previewURL = null;
+
+    preview.addEventListener("load", () => {
+        if (preview.naturalWidth && preview.naturalHeight) {
+            window.GeoReason.dimensions[type] =
+                `${preview.naturalWidth} × ${preview.naturalHeight}`;
+            updateResolutionLabels();
+        }
+    });
 
     input.addEventListener("change", () => {
 
@@ -222,12 +254,42 @@ function updateMetrics(data) {
     getElement("pixelMetric").textContent =
         detection.changed_pixels.toLocaleString();
 
-    getElement("stabilityMetric").textContent =
-        spatial.agreement_percentage !== null
+    const stabilityEl = getElement("stabilityMetric");
+    const stabilityTip = getElement("stabilityTooltip");
 
-            ? `${spatial.agreement_percentage.toFixed(0)}%`
+    if (spatial.agreement_percentage !== null) {
+        stabilityEl.textContent = `${spatial.agreement_percentage.toFixed(0)}%`;
+        if (stabilityTip) {
+            stabilityTip.title =
+                `${spatial.supporting_votes} of ${spatial.total_predictions} shifted predictions agree on the dominant region.`;
+        }
+    } else {
+        stabilityEl.textContent = "N/A";
+        if (stabilityTip) {
+            stabilityTip.title =
+                `Withheld: ${reliability.reason}`;
+        }
+    }
 
-            : "N/A";
+    const reviewBanner = getElement("reviewAlertBanner");
+    if (reviewBanner) {
+        if (spatial.decision === "review" || reliability.alignment_warning) {
+            const msgParts = [];
+            if (spatial.decision === "review") {
+                msgParts.push(
+                    `Review required (${reliability.pixel_disagreement_percentage.toFixed(2)}% pixel disagreement): ${reliability.reason}`
+                );
+            }
+            if (reliability.alignment_warning) {
+                msgParts.push(`Alignment warning: ${reliability.alignment_warning}`);
+            }
+            reviewBanner.textContent = msgParts.join(" · ");
+            reviewBanner.hidden = false;
+        } else {
+            reviewBanner.textContent = "";
+            reviewBanner.hidden = true;
+        }
+    }
 
     getElement("timeMetric").textContent =
         `${(data.performance.total_processing_ms / 1000).toFixed(2)}s`;
@@ -586,50 +648,118 @@ document.addEventListener("DOMContentLoaded", () => {
         exportAnalysis
     );
 
-    const chatDrawer = getElement("chatDrawer");
-    const chatFab = getElement("chatFab");
-    const closeChatBtn = getElement("closeChatBtn");
+    const inspector = getElement("rightInspector");
+    const inspectorToggleBtn = getElement("inspectorToggleBtn");
+    const closeInspectorBtn = getElement("closeInspectorBtn");
+    const evidenceTabBtn = getElement("inspectorTabEvidenceBtn");
+    const chatTabBtn = getElement("inspectorTabChatBtn");
+    const evidencePane = getElement("spatialEvidencePanel");
+    const chatPane = getElement("chatDrawer");
 
-    function setChatOpen(open) {
-        if (!chatDrawer || !chatFab) return;
-        chatDrawer.hidden = !open;
-        chatFab.setAttribute("aria-expanded", String(open));
-        chatFab.hidden = open;
+    function switchInspectorTab(tab) {
+        const isEvidence = tab === "evidence";
+        if (evidenceTabBtn && chatTabBtn) {
+            evidenceTabBtn.classList.toggle("active", isEvidence);
+            evidenceTabBtn.setAttribute("aria-selected", String(isEvidence));
+            chatTabBtn.classList.toggle("active", !isEvidence);
+            chatTabBtn.setAttribute("aria-selected", String(!isEvidence));
+        }
+        if (evidencePane) evidencePane.hidden = !isEvidence;
+        if (chatPane) chatPane.hidden = isEvidence;
     }
 
-    if (chatFab) {
-        chatFab.addEventListener("click", () => setChatOpen(true));
+    function setInspectorOpen(open) {
+        if (!inspector) return;
+        inspector.classList.toggle("is-open", open);
+        if (inspectorToggleBtn) {
+            inspectorToggleBtn.setAttribute("aria-expanded", String(open));
+        }
     }
 
-    if (closeChatBtn) {
-        closeChatBtn.addEventListener("click", () => setChatOpen(false));
+    if (evidenceTabBtn) {
+        evidenceTabBtn.addEventListener("click", () => switchInspectorTab("evidence"));
+    }
+
+    if (chatTabBtn) {
+        chatTabBtn.addEventListener("click", () => switchInspectorTab("chat"));
+    }
+
+    if (inspectorToggleBtn) {
+        inspectorToggleBtn.addEventListener("click", () => {
+            const isOpen = inspector && inspector.classList.contains("is-open");
+            if (!isOpen) switchInspectorTab("chat");
+            setInspectorOpen(!isOpen);
+        });
+    }
+
+    if (closeInspectorBtn) {
+        closeInspectorBtn.addEventListener("click", () => setInspectorOpen(false));
+    }
+
+    // Direct drag-and-drop onto center canvas (1 or 2 images)
+    const viewerDropZone = getElement("viewerDropZone");
+    if (viewerDropZone) {
+        viewerDropZone.addEventListener("dragover", event => {
+            event.preventDefault();
+            viewerDropZone.classList.add("dragging");
+        });
+
+        viewerDropZone.addEventListener("dragleave", () => {
+            viewerDropZone.classList.remove("dragging");
+        });
+
+        viewerDropZone.addEventListener("drop", event => {
+            event.preventDefault();
+            viewerDropZone.classList.remove("dragging");
+
+            const files = Array.from(event.dataTransfer.files || []).filter(
+                f => /\.(png|jpe?g|webp)$/i.test(f.name) || (f.type && f.type.startsWith("image/"))
+            );
+
+            if (files.length === 0) {
+                showError("Please drop PNG, JPG, or WebP images.");
+                return;
+            }
+
+            const beforeInput = getElement("beforeInput");
+            const afterInput = getElement("afterInput");
+
+            function assignFile(input, file) {
+                const dt = new DataTransfer();
+                dt.items.add(file);
+                input.files = dt.files;
+                input.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+
+            if (files.length >= 2) {
+                assignFile(beforeInput, files[0]);
+                assignFile(afterInput, files[1]);
+            } else if (!beforeInput.files.length) {
+                assignFile(beforeInput, files[0]);
+            } else {
+                assignFile(afterInput, files[0]);
+            }
+        });
     }
 
 });
 
 // =========================================================
-// DEMONSTRATION SAMPLE LOADER
+// DEMONSTRATION SAMPLE LOADER (AUTO-LOAD ON SELECT)
 // =========================================================
 
 async function loadSampleImages() {
 
     const selector = document.getElementById("sampleSelector");
-    const button = document.getElementById("loadSampleBtn");
     const errorBox = document.getElementById("analysisError");
 
     const sample = selector.value;
 
-    if (!sample) {
-        errorBox.textContent = "Please select a sample first.";
+    if (!sample || GeoReason.processing) {
         return;
     }
 
-    if (GeoReason.processing || button.disabled) {
-        return;
-    }
-
-    button.disabled = true;
-    button.textContent = "Loading...";
+    selector.disabled = true;
     errorBox.textContent = "";
 
     try {
@@ -685,6 +815,8 @@ async function loadSampleImages() {
         document.getElementById("location").value = "";
         document.getElementById("beforeDate").value = "";
         document.getElementById("afterDate").value = "";
+        const reportEl = document.getElementById("reportText");
+        if (reportEl) reportEl.value = "";
 
         // Reset external AI consent
 
@@ -702,8 +834,7 @@ async function loadSampleImages() {
 
     } finally {
 
-        button.disabled = false;
-        button.textContent = "Load sample";
+        selector.disabled = false;
 
     }
 
@@ -716,10 +847,10 @@ async function loadSampleImages() {
 
 document.addEventListener("DOMContentLoaded", () => {
 
-    const button = document.getElementById("loadSampleBtn");
+    const selector = document.getElementById("sampleSelector");
 
-    if (button) {
-        button.addEventListener("click", loadSampleImages);
+    if (selector) {
+        selector.addEventListener("change", loadSampleImages);
     }
 
 });
