@@ -45,3 +45,9 @@ logs/
 #unnecessary file
 requirements-pinned.txt
 templates/dashboard.html.backup
+# Optional neural models
+BIT_CD/
+checkpoints/
+models/bit/*.pt
+models/siamese_resnet34/*.pt
+models/siamese_resnet34/*.joblib

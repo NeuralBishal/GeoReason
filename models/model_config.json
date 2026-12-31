@@ -1,8 +1,8 @@
 {
     "model_name": "Random Forest",
     "dataset": "LEVIR-MCI",
-    "sklearn_version": "1.10.0",
-    "numpy_version": "2.6.0",
+    "sklearn_version": "1.9.1",
+    "numpy_version": "2.4.6",
     "training_pairs": 48,
     "training_samples": 72000,
     "changed_samples": 6150,
@@ -57,5 +57,5 @@
         256
     ],
     "change_threshold": 0.35,
-    "training_time_seconds": 4.605873624997912
+    "training_time_seconds": 14.657517899999903
 }

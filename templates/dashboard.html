@@ -6,180 +6,237 @@ GeoReason | Analysis Workspace
 
 {% block content %}
 
-<div class="workspace">
+<div class="workspace" id="workspaceGrid">
 
     <!-- LEFT SIDEBAR -->
 
-    <aside class="panel input-panel">
+    <aside class="panel input-panel sidebar" aria-label="Analysis inputs">
 
         <div class="panel-header">
             <h2>Analysis inputs</h2>
         </div>
 
-        <div class="panel-body">
+        <form id="analysisForm" class="sidebar-form" novalidate>
 
-            <div class="sample-section">
+            <div class="sidebar-scroll-area">
 
-                <label for="sampleSelector">
-                    Try a demonstration
-                </label>
+                <div class="sample-section">
 
-                <select id="sampleSelector">
+                    <label for="sampleSelector">
+                        Try a demonstration
+                    </label>
 
-                    <option value="">
-                        Select sample imagery
-                    </option>
+                    <select
+                        id="sampleSelector"
+                        class="sample-select"
+                        aria-label="Select sample imagery"
+                    >
 
-                    <option value="building">
-                        Isolated construction
-                    </option>
+                        <option value="">
+                            Select sample imagery
+                        </option>
 
-                    <option value="residential">
-                        Residential development
-                    </option>
+                        <option value="building">
+                            Isolated construction
+                        </option>
 
-                    <option value="urban">
-                        Urban expansion
-                    </option>
+                        <option value="residential">
+                            Residential development
+                        </option>
 
-                    <option value="unchanged">
-                        Unchanged landscape
-                    </option>
+                        <option value="urban">
+                            Urban expansion
+                        </option>
 
-                </select>
+                        <option value="unchanged">
+                            Unchanged landscape
+                        </option>
 
-                <button
-                    type="button"
-                    class="btn btn-secondary btn-full"
-                    id="loadSampleBtn"
-                >
-                    Load sample
-                </button>
+                    </select>
 
-                <p class="sample-source">
-                    Sample imagery from LEVIR-MCI
-                </p>
+                    <p class="sample-source">
+                        Selecting a sample runs detection automatically · LEVIR-MCI
+                    </p>
+
+                </div>
+
+                <div class="input-divider">
+                    <span>OR UPLOAD IMAGES</span>
+                </div>
+
+                <div class="upload-grid">
+
+                    <div class="field">
+
+                        <label for="beforeInput">
+                            Before image
+                        </label>
+
+                        <label class="upload-zone" for="beforeInput">
+
+                            <input
+                                type="file"
+                                id="beforeInput"
+                                name="before"
+                                accept=".png,.jpg,.jpeg,.webp"
+                                required
+                            >
+
+                            <img
+                                id="beforePreview"
+                                alt="Before satellite image preview"
+                                hidden
+                            >
+
+                            <span id="beforePlaceholder">
+                                <strong>＋</strong>
+                                Drop Before
+                            </span>
+
+                        </label>
+
+                    </div>
+
+                    <div class="field">
+
+                        <label for="afterInput">
+                            After image
+                        </label>
+
+                        <label class="upload-zone" for="afterInput">
+
+                            <input
+                                type="file"
+                                id="afterInput"
+                                name="after"
+                                accept=".png,.jpg,.jpeg,.webp"
+                                required
+                            >
+
+                            <img
+                                id="afterPreview"
+                                alt="After satellite image preview"
+                                hidden
+                            >
+
+                            <span id="afterPlaceholder">
+                                <strong>＋</strong>
+                                Drop After
+                            </span>
+
+                        </label>
+
+                    </div>
+
+                </div>
+
+                <div class="help-text upload-hint" id="uploadResolutionHint">
+                    <span class="upload-hint-line">PNG, JPG or WebP · 16 MiB max</span>
+                    <span class="upload-hint-line" id="uploadResolutionDims">Recommended: 256 × 256</span>
+                </div>
+
+                <div class="field">
+
+                    <label for="detectorSelect">
+                        Detection model
+                    </label>
+
+                    <select id="detectorSelect" name="detector" class="sample-select">
+                        <option value="rf" selected>Random Forest (RFC — Default)</option>
+                        <option value="siamese" {% if not available("siamese") %}disabled{% endif %}>Siamese ResNet34{% if not available('siamese') %} (unavailable){% endif %}</option>
+                        <option value="bit" {% if not available("bit") %}disabled{% endif %}>BIT Transformer{% if not available('bit') %} (unavailable){% endif %}</option>
+                    </select>
+                    <a href="/compare" class="help-text">Compare available detectors</a>
+
+                </div>
+
+                <details class="metadata-accordion" id="metadataAccordion">
+
+                    <summary>Advanced / Metadata (Optional)</summary>
+
+                    <div class="accordion-content">
+
+                        <div class="field">
+
+                            <label for="location">
+                                Location (optional)
+                            </label>
+
+                            <input
+                                type="text"
+                                id="location"
+                                name="location"
+                                placeholder="Enter location"
+                                maxlength="150"
+                            >
+
+                        </div>
+
+                        <fieldset class="temporal-context">
+
+                            <legend>Temporal context (optional)</legend>
+
+                            <div class="date-range-grid">
+
+                                <div class="field">
+
+                                    <label for="beforeDate">
+                                        Before date
+                                    </label>
+
+                                    <input
+                                        type="date"
+                                        id="beforeDate"
+                                        name="before_date"
+                                        aria-label="Before date"
+                                    >
+
+                                </div>
+
+                                <div class="field">
+
+                                    <label for="afterDate">
+                                        After date
+                                    </label>
+
+                                    <input
+                                        type="date"
+                                        id="afterDate"
+                                        name="after_date"
+                                        aria-label="After date"
+                                    >
+
+                                </div>
+
+                            </div>
+
+                        </fieldset>
+
+                        <div class="field">
+
+                            <label for="reportText">
+                                Temporal report / notes (optional)
+                            </label>
+
+                            <textarea
+                                id="reportText"
+                                name="report_text"
+                                rows="2"
+                                maxlength="1500"
+                                placeholder="Optional field notes or prior report context"
+                            ></textarea>
+
+                        </div>
+
+                    </div>
+
+                </details>
+
+                <div id="analysisError" role="alert"></div>
 
             </div>
 
-            <div class="input-divider">
-
-                <span>OR UPLOAD IMAGES</span>
-
-            </div>
-
-            <form id="analysisForm">
-
-                <div class="field">
-
-                    <label for="beforeInput">
-                        Before image
-                    </label>
-
-                    <label class="upload-zone" for="beforeInput">
-
-                        <input
-                            type="file"
-                            id="beforeInput"
-                            name="before"
-                            accept=".png,.jpg,.jpeg,.webp"
-                            required
-                        >
-
-                        <img
-                            id="beforePreview"
-                            alt="Before preview"
-                            hidden
-                        >
-
-                        <span id="beforePlaceholder">
-                            <strong>＋</strong>
-                            Select before image
-                        </span>
-
-                    </label>
-
-                </div>
-
-                <div class="field">
-
-                    <label for="afterInput">
-                        After image
-                    </label>
-
-                    <label class="upload-zone" for="afterInput">
-
-                        <input
-                            type="file"
-                            id="afterInput"
-                            name="after"
-                            accept=".png,.jpg,.jpeg,.webp"
-                            required
-                        >
-
-                        <img
-                            id="afterPreview"
-                            alt="After preview"
-                            hidden
-                        >
-
-                        <span id="afterPlaceholder">
-                            <strong>＋</strong>
-                            Select after image
-                        </span>
-
-                    </label>
-
-                </div>
-
-                <p class="help-text">
-                    PNG, JPG or WebP · 16 MiB combined.
-                    Use aligned images of the same area.
-                </p>
-
-                <div class="field">
-
-                    <label for="location">
-                        Location (optional)
-                    </label>
-
-                    <input
-                        type="text"
-                        id="location"
-                        name="location"
-                        placeholder="Enter location"
-                        maxlength="150"
-                    >
-
-                </div>
-
-                <div class="field">
-
-                    <label for="beforeDate">
-                        Before date (optional)
-                    </label>
-
-                    <input
-                        type="date"
-                        id="beforeDate"
-                        name="before_date"
-                    >
-
-                </div>
-
-                <div class="field">
-
-                    <label for="afterDate">
-                        After date (optional)
-                    </label>
-
-                    <input
-                        type="date"
-                        id="afterDate"
-                        name="after_date"
-                    >
-
-                </div>
+            <div class="sidebar-footer">
 
                 <button
                     type="submit"
@@ -189,20 +246,18 @@ GeoReason | Analysis Workspace
                     Analyze changes
                 </button>
 
-            </form>
+            </div>
 
-            <div id="analysisError" role="alert"></div>
-
-        </div>
+        </form>
 
     </aside>
 
 
     <!-- CENTRAL WORKSPACE -->
 
-    <section class="central-workspace">
+    <section class="central-workspace center-canvas" aria-label="Satellite analysis workspace">
 
-        <div class="metrics-grid">
+        <div class="metrics-grid kpi-grid" id="metricsGrid" hidden>
 
             <article class="metric-card">
                 <span>Detected change</span>
@@ -215,7 +270,22 @@ GeoReason | Analysis Workspace
             </article>
 
             <article class="metric-card">
-                <span>Spatial agreement</span>
+                <span class="metric-label-row">
+                    Spatial agreement
+                    <span
+                        class="info-tip"
+                        id="stabilityTooltip"
+                        tabindex="0"
+                        title="Measures 5-shift spatial consensus. Shows N/A when change is outside 0.5%–35% or disagreement prevents 4/5 consensus."
+                        aria-label="Spatial agreement explanation"
+                    >
+                        <svg viewBox="0 0 24 24" class="info-icon" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="12" y1="16" x2="12" y2="12"/>
+                            <line x1="12" y1="8" x2="12.01" y2="8"/>
+                        </svg>
+                    </span>
+                </span>
                 <strong id="stabilityMetric">—</strong>
             </article>
 
@@ -226,50 +296,90 @@ GeoReason | Analysis Workspace
 
         </div>
 
+        <div
+            class="review-alert-banner"
+            id="reviewAlertBanner"
+            role="status"
+            hidden
+        ></div>
+
 
         <!-- IMAGE VIEWER -->
 
         <section class="panel viewer-panel">
 
-            <div class="panel-header">
+            <div class="panel-header viewer-panel-header">
 
                 <h2>Satellite imagery</h2>
 
-                <span class="viewer-resolution">
-                    256 × 256
-                </span>
+                <div class="viewer-tabs layer-tabs" role="group" aria-label="Satellite visualization modes (keys 1-6)">
+
+                    <button
+                        type="button"
+                        class="view-tab active"
+                        data-view="compare"
+                        data-shortcut="1"
+                        aria-pressed="true"
+                        disabled
+                        title="Shortcut 1 · Drag the slider to compare Before and After images side by side"
+                    >
+                        <kbd>1</kbd> Side-by-side
+                    </button>
+
+                    <button
+                        type="button"
+                        class="view-tab"
+                        data-view="overlay"
+                        data-shortcut="2"
+                        aria-pressed="false"
+                        disabled
+                        title="Shortcut 2 · After image with predicted change regions highlighted in green"
+                    >
+                        <kbd>2</kbd> Change overlay
+                    </button>
+
+                    <button
+                        type="button"
+                        class="view-tab"
+                        data-view="mask"
+                        data-shortcut="3"
+                        aria-pressed="false"
+                        disabled
+                        title="Shortcut 3 · Binary mask showing pixels classified as changed"
+                    >
+                        <kbd>3</kbd> Binary mask
+                    </button>
+
+                    <button
+                        type="button"
+                        class="view-tab"
+                        data-view="probability_heatmap"
+                        data-shortcut="4"
+                        aria-pressed="false"
+                        disabled
+                        title="Shortcut 4 · Heatmap of pixel-level change probability from the detector"
+                    >
+                        <kbd>4</kbd> Confidence map
+                    </button>
+
+                    <button
+                        type="button"
+                        class="view-tab"
+                        data-view="agreement_heatmap"
+                        data-shortcut="5"
+                        aria-pressed="false"
+                        disabled
+                        title="Shortcut 5 · Heatmap showing where shifted perturbation predictions agree"
+                    >
+                        <kbd>5</kbd> Voting agreement
+                    </button>
+
+                <button type="button" class="view-tab" data-view="difference" disabled aria-pressed="false">Difference</button>
+                </div>
 
             </div>
 
-            <div class="viewer-tabs">
-
-                <button class="view-tab active" data-view="compare">
-                    Compare
-                </button>
-
-                <button class="view-tab" data-view="overlay">
-                    Overlay
-                </button>
-
-                <button class="view-tab" data-view="mask">
-                    Mask
-                </button>
-
-                <button class="view-tab" data-view="probability_heatmap">
-                    Probability
-                </button>
-
-                <button class="view-tab" data-view="agreement_heatmap">
-                    Agreement
-                </button>
-
-                <button class="view-tab" data-view="difference">
-                    Difference
-                </button>
-
-            </div>
-
-            <div class="viewer-container">
+            <div class="viewer-container" id="viewerDropZone">
 
                 <div id="emptyViewer" class="empty-viewer">
 
@@ -283,11 +393,11 @@ GeoReason | Analysis Workspace
                         <path d="M3 17l5-5 4 4 5-6 4 5"/>
                     </svg>
 
-                    <h3>Ready for analysis</h3>
+                    <h3>Drop two images here to begin</h3>
 
                     <p>
-                        Upload a satellite image pair to
-                        explore geographical changes.
+                        Drag and drop a Before &amp; After pair directly onto this canvas
+                        (first → Before, second → After), or pick a sample on the left.
                     </p>
 
                 </div>
@@ -318,6 +428,10 @@ GeoReason | Analysis Workspace
 
                 </div>
 
+                <span class="viewer-resolution" id="viewerResolution">
+                    256 × 256
+                </span>
+
             </div>
 
             <div class="viewer-controls" id="viewerControls" hidden>
@@ -342,64 +456,6 @@ GeoReason | Analysis Workspace
             </div>
 
         </section>
-
-
-        <!-- ANALYSIS EVIDENCE -->
-
-        <section class="panel">
-
-            <div class="panel-header">
-
-                <h2>Spatial evidence</h2>
-
-                <span id="decisionBadge" class="decision-badge">
-                    Awaiting analysis
-                </span>
-
-            </div>
-
-            <div class="panel-body">
-
-                <p id="analysisSummary" class="summary-text">
-                    Detection results will appear here.
-                </p>
-
-                <div class="evidence-grid">
-
-                    <div>
-                        <span>Dominant location</span>
-                        <strong id="locationMetric">—</strong>
-                    </div>
-
-                    <div>
-                        <span>Pixel disagreement</span>
-                        <strong id="disagreementMetric">—</strong>
-                    </div>
-
-                    <div>
-                        <span>Supporting votes</span>
-                        <strong id="votesMetric">—</strong>
-                    </div>
-
-                    <div>
-                        <span>Area deviation</span>
-                        <strong id="deviationMetric">—</strong>
-                    </div>
-
-                </div>
-
-                <p id="reliabilitySummary" class="help-text"></p>
-
-            </div>
-
-        </section>
-
-
-
-    <!-- =====================================================
-     AI CHANGE INTERPRETATION
-     ===================================================== -->
-
     <section class="panel caption-panel">
 
         <div class="panel-header">
@@ -449,7 +505,7 @@ GeoReason | Analysis Workspace
             <p class="caption-permission">
 
                 Requires cloud visual reasoning permission.
-                Both images and supporting evidence will be
+                Both images, overlay, notes and supporting evidence will be
                 sent to Groq.
 
             </p>
@@ -588,89 +644,225 @@ GeoReason | Analysis Workspace
         </div>
 
     </section>
-    <!-- RIGHT SIDEBAR -->
-
     </section>
-    <aside class="panel chat-panel">
 
-        <div class="panel-header">
 
-            <h2>GeoReason AI</h2>
+    <!-- RIGHT INSPECTOR: SPATIAL EVIDENCE + AI ASSISTANT -->
 
-            <span class="ai-badge">VQA</span>
+    <aside
+        class="panel right-inspector"
+        id="rightInspector"
+        aria-label="Spatial evidence and AI Assistant"
+    >
+
+        <div class="inspector-tabs" role="tablist" aria-label="Inspector panels">
+
+            <button
+                type="button"
+                class="inspector-tab active"
+                id="inspectorTabEvidenceBtn"
+                data-inspector-tab="evidence"
+                role="tab"
+                aria-selected="true"
+                aria-controls="spatialEvidencePanel"
+            >
+                Spatial Evidence
+            </button>
+
+            <button
+                type="button"
+                class="inspector-tab"
+                id="inspectorTabChatBtn"
+                data-inspector-tab="chat"
+                role="tab"
+                aria-selected="false"
+                aria-controls="chatDrawer"
+            >
+                AI Assistant
+                <span class="ai-badge">VQA</span>
+            </button>
+
+            <button
+                type="button"
+                class="btn-icon inspector-close-btn"
+                id="closeInspectorBtn"
+                aria-label="Close inspector panel"
+            >
+                ×
+            </button>
 
         </div>
 
-        <div class="chat-intro">
+        <!-- TAB 1: SPATIAL EVIDENCE -->
 
-            <p>
-                Ask questions about detected changes,
-                spatial evidence and visible development.
-            </p>
-
-        </div>
-
-        <div
-            class="chat-messages"
-            id="chatMessages"
-            aria-live="polite"
+        <section
+            class="inspector-pane"
+            id="spatialEvidencePanel"
+            role="tabpanel"
+            aria-labelledby="inspectorTabEvidenceBtn"
         >
 
-            <div class="chat-message assistant">
+            <div class="inspector-pane-header">
 
-                <strong>GeoReason AI</strong>
+                <h2>Spatial evidence</h2>
 
-                <p>
-                    Analyze an image pair to begin
-                    asking questions.
-                </p>
+                <span id="decisionBadge" class="decision-badge">
+                    Awaiting analysis
+                </span>
 
             </div>
 
-        </div>
+            <div class="panel-body">
 
-        <div id="suggestions" class="suggestions"></div>
+                <p id="analysisSummary" class="summary-text">
+                    Drop a Before and After image pair or select a demonstration sample to view spatial evidence, stability voting, and export options.
+                </p>
 
-        <div class="chat-bottom">
+                <div class="evidence-grid">
 
-            <label class="checkbox-label">
+                    <div>
+                        <span>Dominant location</span>
+                        <strong id="locationMetric">—</strong>
+                    </div>
 
-                <input type="checkbox" id="externalAI">
+                    <div>
+                        <span>Pixel disagreement</span>
+                        <strong id="disagreementMetric">—</strong>
+                    </div>
 
-                Enable cloud visual reasoning
+                    <div>
+                        <span>Supporting votes</span>
+                        <strong id="votesMetric">—</strong>
+                    </div>
 
-            </label>
+                    <div>
+                        <span>Area deviation</span>
+                        <strong id="deviationMetric">—</strong>
+                    </div>
 
-            <p class="help-text">
+                </div>
 
-                Visual questions send both images,
-                location guidance and your question to Groq.
-                Supported numerical questions run locally.
+                <p id="reliabilitySummary" class="help-text"></p>
 
-            </p>
+                <p id="vlmCaption" class="help-text"></p>
 
-            <form id="chatForm" class="chat-form">
+                <div class="results-actions">
+                    <button type="button" id="pdfBtn" class="btn btn-secondary" disabled>PDF</button>
 
-                <textarea
-                    id="chatInput"
-                    placeholder="Ask about these images..."
-                    maxlength="1500"
-                    rows="2"
-                    disabled
-                ></textarea>
+                    <button
+                        type="button"
+                        class="btn btn-secondary"
+                        id="downloadReportBtn"
+                        disabled
+                    >
+                        Markdown
+                    </button>
 
-                <button
-                    class="btn btn-primary"
-                    id="sendBtn"
-                    type="submit"
-                    disabled
-                >
-                    Send
-                </button>
+                    <button
+                        type="button"
+                        class="btn btn-secondary"
+                        id="exportBtn"
+                        disabled
+                    >
+                        Export JSON
+                    </button>
 
-            </form>
+                </div>
 
-        </div>
+            </div>
+
+        </section>
+
+
+        <!-- TAB 2: AI ASSISTANT -->
+
+        <section
+            class="inspector-pane chat-panel"
+            id="chatDrawer"
+            role="tabpanel"
+            aria-labelledby="inspectorTabChatBtn"
+            hidden
+        >
+
+            <div
+                class="chat-messages"
+                id="chatMessages"
+                aria-live="polite"
+            >
+
+                <div class="chat-message assistant">
+
+                    <p>Analyze an image pair to inspect metrics and ask questions.</p>
+
+                </div>
+
+            </div>
+
+            <div class="chat-bottom">
+
+                <form id="chatForm" class="composer-box">
+
+                    <label class="sr-only" for="chatInput">
+                        Ask a question about these images
+                    </label>
+
+                    <textarea
+                        id="chatInput"
+                        name="question"
+                        placeholder="Ask about these images..."
+                        maxlength="1500"
+                        rows="2"
+                        disabled
+                    ></textarea>
+
+                    <div class="composer-toolbar">
+
+                        <div class="composer-mode">
+
+                            <label class="cloud-pill" for="externalAI">
+
+                                <input type="checkbox" id="externalAI">
+
+                                <span>Cloud VQA</span>
+                                <small>Send images, overlay, metadata and notes to Groq on analysis or visual questions.</small>
+
+                            </label>
+
+                            <span
+                                class="info-tip"
+                                tabindex="0"
+                                title="When enabled, analysis sends images, overlay and metadata including report text to Groq. Visual questions may send these or cached context. Supported numerical and local questions always run locally."
+                                aria-label="Cloud visual reasoning details"
+                            >
+                                <svg viewBox="0 0 24 24" class="info-icon" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <line x1="12" y1="16" x2="12" y2="12"/>
+                                    <line x1="12" y1="8" x2="12.01" y2="8"/>
+                                </svg>
+                            </span>
+
+                        </div>
+
+                        <button
+                            class="composer-send-btn"
+                            id="sendBtn"
+                            type="submit"
+                            aria-label="Send question"
+                            title="Send (Enter)"
+                            disabled
+                        >
+                            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
+                                <path d="M12 19V5M5 12l7-7 7 7"/>
+                            </svg>
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </section>
 
     </aside>
 
@@ -688,5 +880,4 @@ GeoReason | Analysis Workspace
 <script src="{{ url_for('static', filename='js/chat.js') }}"></script>
 
 <script src="{{ url_for('static', filename='js/caption.js') }}"></script>
-
 {% endblock %}

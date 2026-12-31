@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block content %}
+<main class="container" style="max-width: 1280px; margin: 24px auto; padding: 0 20px;">
+    <section class="panel" style="padding: 20px; margin-bottom: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+            <div>
+                <h2 style="margin: 0 0 4px 0;">3-Model Side-by-Side Comparison</h2>
+                <p class="help-text" style="margin: 0;">
+                    Run available detectors on one pair. Missing neural models are marked unavailable.
+                </p>
+            </div>
+            <a href="/" class="suggestion-btn" style="text-decoration: none;">← Back to Dashboard</a>
+        </div>
+
+        <form id="compareForm" style="margin-top: 16px; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end;">
+            <div class="field" style="flex: 1; min-width: 220px; margin: 0;">
+                <label for="cmpBefore">Before image</label>
+                <input type="file" id="cmpBefore" name="before" accept=".png,.jpg,.jpeg,.webp" required>
+            </div>
+            <div class="field" style="flex: 1; min-width: 220px; margin: 0;">
+                <label for="cmpAfter">After image</label>
+                <input type="file" id="cmpAfter" name="after" accept=".png,.jpg,.jpeg,.webp" required>
+            </div>
+            <button type="submit" id="cmpBtn" class="primary-btn" style="width: auto; padding: 10px 22px;">
+                Compare All 3 Models
+            </button>
+        </form>
+        <p id="cmpError" class="error-text" style="margin-top: 10px;"></p>
+    </section>
+
+    <section id="cmpResults" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;" hidden></section>
+</main>
+
+<script>
+"use strict";
+
+document.getElementById("compareForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const errEl = document.getElementById("cmpError");
+    const btn = document.getElementById("cmpBtn");
+    const grid = document.getElementById("cmpResults");
+
+    const before = document.getElementById("cmpBefore").files[0];
+    const after = document.getElementById("cmpAfter").files[0];
+    if (!before || !after) {
+        errEl.textContent = "Please select both Before and After images.";
+        return;
+    }
+
+    errEl.textContent = "";
+    btn.disabled = true;
+    btn.textContent = "Running all 3 models...";
+    grid.hidden = true;
+    grid.replaceChildren();
+
+    const fd = new FormData();
+    fd.append("before", before);
+    fd.append("after", after);
+
+    try {
+        const resp = await fetch("/api/compare-models", { method: "POST", body: fd });
+        const data = await resp.json();
+        if (!resp.ok || !data.success) {
+            throw new Error(data.error || "Comparison failed.");
+        }
+
+        const order = [
+            ["rf", "Random Forest (RFC)"],
+            ["siamese", "Siamese ResNet34"],
+            ["bit", "BIT Transformer"]
+        ];
+
+        for (const [key, title] of order) {
+            const m = data.models[key];
+            const card = document.createElement("article");
+            card.className = "panel";
+            card.style.padding = "18px";
+
+            if (!m || !m.success) {
+                card.innerHTML = `<h3 style="margin-top:0;">${title}</h3><p class="error-text">${m ? m.error : "Unavailable"}</p>`;
+                grid.appendChild(card);
+                continue;
+            }
+
+            const stability = m.stability !== null ? `${(m.stability * 100).toFixed(0)}%` : "N/A";
+            const active = (m.active_locations && m.active_locations.length) ? m.active_locations.join(", ") : "None";
+            const warn = m.alignment_warning ? `<p style="color:#f59e0b; font-size:0.85rem; margin-top:8px;">⚠ ${m.alignment_warning}</p>` : "";
+
+            card.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+                    <h3 style="margin:0; font-size:1.05rem;">${title}</h3>
+                    <span class="badge">${m.status}</span>
+                </div>
+                <img src="${m.overlay}" alt="${title} overlay" style="width:100%; border-radius:8px; margin-bottom:12px; border:1px solid rgba(255,255,255,0.08);">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:0.9rem;">
+                    <div><small style="opacity:0.7;">Detected change</small><br><strong>${m.change_percentage.toFixed(2)}%</strong></div>
+                    <div><small style="opacity:0.7;">Changed pixels</small><br><strong>${m.changed_pixels.toLocaleString()}</strong></div>
+                    <div><small style="opacity:0.7;">Spatial agreement</small><br><strong>${stability}</strong></div>
+                    <div><small style="opacity:0.7;">Inference time</small><br><strong>${m.inference_ms.toFixed(1)} ms</strong></div>
+                    <div style="grid-column:span 2;"><small style="opacity:0.7;">Dominant location</small><br><strong>${m.location || "Not reported"}</strong></div>
+                    <div style="grid-column:span 2;"><small style="opacity:0.7;">Active regions</small><br><span>${active}</span></div>
+                    <div style="grid-column:span 2;"><small style="opacity:0.7;">Disagreement / Votes</small><br><span>${m.disagreement_percentage.toFixed(2)}% · [${m.votes.map(v => v === null ? "-" : v).join(", ")}]</span></div>
+                </div>
+                ${warn}
+            `;
+            grid.appendChild(card);
+        }
+
+        grid.hidden = false;
+    } catch (err) {
+        errEl.textContent = err.message;
+    } finally {
+        btn.disabled = false;
+        btn.textContent = "Compare All 3 Models";
+    }
+});
+</script>
+{% endblock %}
