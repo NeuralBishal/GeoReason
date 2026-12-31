@@ -6,69 +6,63 @@ GeoReason | Analysis Workspace
 
 {% block content %}
 
-<div class="workspace">
+<div class="workspace" id="workspaceGrid">
 
     <!-- LEFT SIDEBAR -->
 
-    <section class="panel input-panel" aria-label="Analysis inputs">
+    <aside class="panel input-panel sidebar" aria-label="Analysis inputs">
 
         <div class="panel-header">
             <h2>Analysis inputs</h2>
         </div>
 
-        <div class="panel-body">
+        <form id="analysisForm" class="sidebar-form" novalidate>
 
-            <div class="sample-section">
+            <div class="sidebar-scroll-area">
 
-                <label for="sampleSelector">
-                    Try a demonstration
-                </label>
+                <div class="sample-section">
 
-                <select id="sampleSelector">
+                    <label for="sampleSelector">
+                        Try a demonstration
+                    </label>
 
-                    <option value="">
-                        Select sample imagery
-                    </option>
+                    <select
+                        id="sampleSelector"
+                        class="sample-select"
+                        aria-label="Select sample imagery"
+                    >
 
-                    <option value="building">
-                        Isolated construction
-                    </option>
+                        <option value="">
+                            Select sample imagery
+                        </option>
 
-                    <option value="residential">
-                        Residential development
-                    </option>
+                        <option value="building">
+                            Isolated construction
+                        </option>
 
-                    <option value="urban">
-                        Urban expansion
-                    </option>
+                        <option value="residential">
+                            Residential development
+                        </option>
 
-                    <option value="unchanged">
-                        Unchanged landscape
-                    </option>
+                        <option value="urban">
+                            Urban expansion
+                        </option>
 
-                </select>
+                        <option value="unchanged">
+                            Unchanged landscape
+                        </option>
 
-                <button
-                    type="button"
-                    class="btn btn-secondary btn-full"
-                    id="loadSampleBtn"
-                >
-                    Load sample
-                </button>
+                    </select>
 
-                <p class="sample-source">
-                    Sample imagery from LEVIR-MCI
-                </p>
+                    <p class="sample-source">
+                        Selecting a sample runs detection automatically · LEVIR-MCI
+                    </p>
 
-            </div>
+                </div>
 
-            <div class="input-divider">
-
-                <span>OR UPLOAD IMAGES</span>
-
-            </div>
-
-            <form id="analysisForm" novalidate>
+                <div class="input-divider">
+                    <span>OR UPLOAD IMAGES</span>
+                </div>
 
                 <div class="upload-grid">
 
@@ -96,7 +90,7 @@ GeoReason | Analysis Workspace
 
                             <span id="beforePlaceholder">
                                 <strong>＋</strong>
-                                Drop Before image
+                                Drop Before
                             </span>
 
                         </label>
@@ -127,7 +121,7 @@ GeoReason | Analysis Workspace
 
                             <span id="afterPlaceholder">
                                 <strong>＋</strong>
-                                Drop After image
+                                Drop After
                             </span>
 
                         </label>
@@ -136,79 +130,98 @@ GeoReason | Analysis Workspace
 
                 </div>
 
-                <p class="help-text">
-                    PNG, JPG or WebP · 16 MiB combined · Use aligned images.
-                </p>
-
-                <div class="field">
-
-                    <label for="location">
-                        Location (optional)
-                    </label>
-
-                    <input
-                        type="text"
-                        id="location"
-                        name="location"
-                        placeholder="Enter location"
-                        maxlength="150"
-                    >
-
+                <div class="help-text upload-hint" id="uploadResolutionHint">
+                    <span class="upload-hint-line">PNG, JPG or WebP · 16 MiB max</span>
+                    <span class="upload-hint-line" id="uploadResolutionDims">Recommended: 256 × 256</span>
                 </div>
 
-                <fieldset class="temporal-context">
+                <details class="metadata-accordion" id="metadataAccordion">
 
-                    <legend>Temporal context (optional)</legend>
+                    <summary>Advanced / Metadata (Optional)</summary>
 
-                    <div class="date-range-grid">
+                    <div class="accordion-content">
 
                         <div class="field">
 
-                            <label for="beforeDate">
-                                Before date
+                            <label for="location">
+                                Location (optional)
                             </label>
 
                             <input
-                                type="date"
-                                id="beforeDate"
-                                name="before_date"
+                                type="text"
+                                id="location"
+                                name="location"
+                                placeholder="Enter location"
+                                maxlength="150"
                             >
 
                         </div>
 
+                        <fieldset class="temporal-context">
+
+                            <legend>Temporal context (optional)</legend>
+
+                            <div class="date-range-grid">
+
+                                <div class="field">
+
+                                    <label for="beforeDate">
+                                        Before date
+                                    </label>
+
+                                    <input
+                                        type="date"
+                                        id="beforeDate"
+                                        name="before_date"
+                                        aria-label="Before date"
+                                    >
+
+                                </div>
+
+                                <div class="field">
+
+                                    <label for="afterDate">
+                                        After date
+                                    </label>
+
+                                    <input
+                                        type="date"
+                                        id="afterDate"
+                                        name="after_date"
+                                        aria-label="After date"
+                                    >
+
+                                </div>
+
+                            </div>
+
+                        </fieldset>
+
                         <div class="field">
 
-                            <label for="afterDate">
-                                After date
+                            <label for="reportText">
+                                Temporal report / notes (optional)
                             </label>
 
-                            <input
-                                type="date"
-                                id="afterDate"
-                                name="after_date"
-                            >
+                            <textarea
+                                id="reportText"
+                                name="report_text"
+                                rows="2"
+                                maxlength="1500"
+                                placeholder="Optional field notes or prior report context"
+                            ></textarea>
 
                         </div>
 
                     </div>
 
-                </fieldset>
+                </details>
 
-                <div class="field">
+                <div id="analysisError" role="alert"></div>
 
-                    <label for="reportText">
-                        Temporal report / notes (optional)
-                    </label>
+            </div>
 
-                    <textarea
-                        id="reportText"
-                        name="report_text"
-                        rows="2"
-                        maxlength="1500"
-                        placeholder="Optional field notes or prior report context"
-                    ></textarea>
-
-                </div>
+            <div class="sidebar-footer">
 
                 <button
                     type="submit"
@@ -218,20 +231,18 @@ GeoReason | Analysis Workspace
                     Analyze changes
                 </button>
 
-            </form>
+            </div>
 
-            <div id="analysisError" role="alert"></div>
+        </form>
 
-        </div>
-
-    </section>
+    </aside>
 
 
     <!-- CENTRAL WORKSPACE -->
 
-    <section class="central-workspace" aria-label="Satellite analysis workspace">
+    <section class="central-workspace center-canvas" aria-label="Satellite analysis workspace">
 
-        <div class="metrics-grid" id="metricsGrid" hidden>
+        <div class="metrics-grid kpi-grid" id="metricsGrid" hidden>
 
             <article class="metric-card">
                 <span>Detected change</span>
@@ -244,7 +255,22 @@ GeoReason | Analysis Workspace
             </article>
 
             <article class="metric-card">
-                <span>Spatial agreement</span>
+                <span class="metric-label-row">
+                    Spatial agreement
+                    <span
+                        class="info-tip"
+                        id="stabilityTooltip"
+                        tabindex="0"
+                        title="Measures 5-shift spatial consensus. Shows N/A when change is outside 0.5%–35% or disagreement prevents 4/5 consensus."
+                        aria-label="Spatial agreement explanation"
+                    >
+                        <svg viewBox="0 0 24 24" class="info-icon" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="12" y1="16" x2="12" y2="12"/>
+                            <line x1="12" y1="8" x2="12.01" y2="8"/>
+                        </svg>
+                    </span>
+                </span>
                 <strong id="stabilityMetric">—</strong>
             </article>
 
@@ -255,86 +281,89 @@ GeoReason | Analysis Workspace
 
         </div>
 
+        <div
+            class="review-alert-banner"
+            id="reviewAlertBanner"
+            role="status"
+            hidden
+        ></div>
+
 
         <!-- IMAGE VIEWER -->
 
         <section class="panel viewer-panel">
 
-            <div class="panel-header">
+            <div class="panel-header viewer-panel-header">
 
                 <h2>Satellite imagery</h2>
 
-                <span class="viewer-resolution">
-                    256 × 256
-                </span>
+                <div class="viewer-tabs layer-tabs" role="group" aria-label="Satellite visualization modes (keys 1-5)">
+
+                    <button
+                        type="button"
+                        class="view-tab active"
+                        data-view="compare"
+                        data-shortcut="1"
+                        aria-pressed="true"
+                        disabled
+                        title="Shortcut 1 · Drag the slider to compare Before and After images side by side"
+                    >
+                        <kbd>1</kbd> Side-by-side
+                    </button>
+
+                    <button
+                        type="button"
+                        class="view-tab"
+                        data-view="overlay"
+                        data-shortcut="2"
+                        aria-pressed="false"
+                        disabled
+                        title="Shortcut 2 · After image with predicted change regions highlighted in green"
+                    >
+                        <kbd>2</kbd> Change overlay
+                    </button>
+
+                    <button
+                        type="button"
+                        class="view-tab"
+                        data-view="mask"
+                        data-shortcut="3"
+                        aria-pressed="false"
+                        disabled
+                        title="Shortcut 3 · Binary mask showing pixels classified as changed"
+                    >
+                        <kbd>3</kbd> Binary mask
+                    </button>
+
+                    <button
+                        type="button"
+                        class="view-tab"
+                        data-view="probability_heatmap"
+                        data-shortcut="4"
+                        aria-pressed="false"
+                        disabled
+                        title="Shortcut 4 · Heatmap of pixel-level change probability from the detector"
+                    >
+                        <kbd>4</kbd> Confidence map
+                    </button>
+
+                    <button
+                        type="button"
+                        class="view-tab"
+                        data-view="agreement_heatmap"
+                        data-shortcut="5"
+                        aria-pressed="false"
+                        disabled
+                        title="Shortcut 5 · Heatmap showing where shifted perturbation predictions agree"
+                    >
+                        <kbd>5</kbd> Voting agreement
+                    </button>
+
+                </div>
 
             </div>
 
-            <div class="viewer-tabs" role="group" aria-label="Satellite visualization modes">
-
-                <button
-                    type="button"
-                    class="view-tab active"
-                    data-view="compare"
-                    aria-pressed="true"
-                    title="Drag the slider to compare Before and After images side by side"
-                >
-                    Side-by-side
-                </button>
-
-                <button
-                    type="button"
-                    class="view-tab"
-                    data-view="overlay"
-                    aria-pressed="false"
-                    title="After image with predicted change regions highlighted in green"
-                >
-                    Change overlay
-                </button>
-
-                <button
-                    type="button"
-                    class="view-tab"
-                    data-view="mask"
-                    aria-pressed="false"
-                    title="Binary mask showing pixels classified as changed"
-                >
-                    Binary mask
-                </button>
-
-                <button
-                    type="button"
-                    class="view-tab"
-                    data-view="probability_heatmap"
-                    aria-pressed="false"
-                    title="Heatmap of pixel-level change probability from the detector"
-                >
-                    Confidence map
-                </button>
-
-                <button
-                    type="button"
-                    class="view-tab"
-                    data-view="agreement_heatmap"
-                    aria-pressed="false"
-                    title="Heatmap showing where shifted perturbation predictions agree"
-                >
-                    Voting agreement
-                </button>
-
-                <button
-                    type="button"
-                    class="view-tab"
-                    data-view="difference"
-                    aria-pressed="false"
-                    title="Raw colour intensity difference between Before and After"
-                >
-                    Pixel difference
-                </button>
-
-            </div>
-
-            <div class="viewer-container">
+            <div class="viewer-container" id="viewerDropZone">
 
                 <div id="emptyViewer" class="empty-viewer">
 
@@ -348,11 +377,11 @@ GeoReason | Analysis Workspace
                         <path d="M3 17l5-5 4 4 5-6 4 5"/>
                     </svg>
 
-                    <h3>Drop images to begin</h3>
+                    <h3>Drop two images here to begin</h3>
 
                     <p>
-                        Drop a Before and After satellite image pair on the left,
-                        or load a demonstration sample to detect changes.
+                        Drag and drop a Before &amp; After pair directly onto this canvas
+                        (first → Before, second → After), or pick a sample on the left.
                     </p>
 
                 </div>
@@ -383,6 +412,10 @@ GeoReason | Analysis Workspace
 
                 </div>
 
+                <span class="viewer-resolution" id="viewerResolution">
+                    256 × 256
+                </span>
+
             </div>
 
             <div class="viewer-controls" id="viewerControls" hidden>
@@ -408,23 +441,78 @@ GeoReason | Analysis Workspace
 
         </section>
 
+    </section>
 
-        <!-- ANALYSIS EVIDENCE -->
 
-        <section class="panel" id="spatialEvidencePanel" hidden aria-label="Spatial evidence">
+    <!-- RIGHT INSPECTOR: SPATIAL EVIDENCE + AI ASSISTANT -->
 
-            <div class="panel-header">
+    <aside
+        class="panel right-inspector"
+        id="rightInspector"
+        aria-label="Spatial evidence and AI Assistant"
+    >
+
+        <div class="inspector-tabs" role="tablist" aria-label="Inspector panels">
+
+            <button
+                type="button"
+                class="inspector-tab active"
+                id="inspectorTabEvidenceBtn"
+                data-inspector-tab="evidence"
+                role="tab"
+                aria-selected="true"
+                aria-controls="spatialEvidencePanel"
+            >
+                Spatial Evidence
+            </button>
+
+            <button
+                type="button"
+                class="inspector-tab"
+                id="inspectorTabChatBtn"
+                data-inspector-tab="chat"
+                role="tab"
+                aria-selected="false"
+                aria-controls="chatDrawer"
+            >
+                AI Assistant
+                <span class="ai-badge">VQA</span>
+            </button>
+
+            <button
+                type="button"
+                class="btn-icon inspector-close-btn"
+                id="closeInspectorBtn"
+                aria-label="Close inspector panel"
+            >
+                ×
+            </button>
+
+        </div>
+
+        <!-- TAB 1: SPATIAL EVIDENCE -->
+
+        <section
+            class="inspector-pane"
+            id="spatialEvidencePanel"
+            role="tabpanel"
+            aria-labelledby="inspectorTabEvidenceBtn"
+        >
+
+            <div class="inspector-pane-header">
 
                 <h2>Spatial evidence</h2>
 
-                <span id="decisionBadge" class="decision-badge"></span>
+                <span id="decisionBadge" class="decision-badge">
+                    Awaiting analysis
+                </span>
 
             </div>
 
             <div class="panel-body">
 
                 <p id="analysisSummary" class="summary-text">
-                    Detection results will appear here.
+                    Drop a Before and After image pair or select a demonstration sample to view spatial evidence, stability voting, and export options.
                 </p>
 
                 <div class="evidence-grid">
@@ -481,129 +569,99 @@ GeoReason | Analysis Workspace
 
         </section>
 
-    </section>
 
+        <!-- TAB 2: AI ASSISTANT -->
 
-    <!-- AI CHAT DRAWER -->
-
-    <section
-        class="panel chat-panel chat-drawer"
-        id="chatDrawer"
-        aria-label="GeoReason AI Assistant"
-        hidden
-    >
-
-        <div class="panel-header">
-
-            <h2>GeoReason AI</h2>
-
-            <div class="chat-header-actions">
-
-                <span class="ai-badge">VQA</span>
-
-                <button
-                    type="button"
-                    class="btn-icon"
-                    id="closeChatBtn"
-                    aria-label="Close AI chat drawer"
-                >
-                    ×
-                </button>
-
-            </div>
-
-        </div>
-
-        <div class="chat-intro">
-
-            <p>
-                Ask questions about detected changes,
-                spatial evidence and visible development.
-            </p>
-
-        </div>
-
-        <div
-            class="chat-messages"
-            id="chatMessages"
-            aria-live="polite"
+        <section
+            class="inspector-pane chat-panel"
+            id="chatDrawer"
+            role="tabpanel"
+            aria-labelledby="inspectorTabChatBtn"
+            hidden
         >
 
-            <div class="chat-message assistant">
+            <div
+                class="chat-messages"
+                id="chatMessages"
+                aria-live="polite"
+            >
 
-                <strong>GeoReason AI</strong>
+                <div class="chat-message assistant">
 
-                <p>
-                    Analyze an image pair to begin
-                    asking questions.
-                </p>
+                    <p>Analyze an image pair to inspect metrics and ask questions.</p>
+
+                </div>
 
             </div>
 
-        </div>
+            <div class="chat-bottom">
 
-        <div id="suggestions" class="suggestions"></div>
+                <form id="chatForm" class="composer-box">
 
-        <div class="chat-bottom">
+                    <label class="sr-only" for="chatInput">
+                        Ask a question about these images
+                    </label>
 
-            <label class="checkbox-label">
+                    <textarea
+                        id="chatInput"
+                        name="question"
+                        placeholder="Ask about these images..."
+                        maxlength="1500"
+                        rows="2"
+                        disabled
+                    ></textarea>
 
-                <input type="checkbox" id="externalAI" checked>
+                    <div class="composer-toolbar">
 
-                Enable cloud visual reasoning
+                        <div class="composer-mode">
 
-            </label>
+                            <label class="cloud-pill" for="externalAI">
 
-            <p class="help-text">
+                                <input type="checkbox" id="externalAI" checked>
 
-                Visual questions send both images,
-                location guidance and your question to Groq.
-                Supported numerical questions run locally.
+                                <span>Cloud VQA</span>
 
-            </p>
+                            </label>
 
-            <form id="chatForm" class="chat-form">
+                            <span
+                                class="info-tip"
+                                tabindex="0"
+                                title="When enabled, visual questions send both images, location guidance, and your question to Groq. Supported numerical and local questions always run locally."
+                                aria-label="Cloud visual reasoning details"
+                            >
+                                <svg viewBox="0 0 24 24" class="info-icon" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <line x1="12" y1="16" x2="12" y2="12"/>
+                                    <line x1="12" y1="8" x2="12.01" y2="8"/>
+                                </svg>
+                            </span>
 
-                <label class="sr-only" for="chatInput">
-                    Ask a question about these images
-                </label>
+                        </div>
 
-                <textarea
-                    id="chatInput"
-                    name="question"
-                    placeholder="Ask about these images..."
-                    maxlength="1500"
-                    rows="2"
-                    disabled
-                ></textarea>
+                        <button
+                            class="composer-send-btn"
+                            id="sendBtn"
+                            type="submit"
+                            aria-label="Send question"
+                            title="Send (Enter)"
+                            disabled
+                        >
+                            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
+                                <path d="M12 19V5M5 12l7-7 7 7"/>
+                            </svg>
+                        </button>
 
-                <button
-                    class="btn btn-primary"
-                    id="sendBtn"
-                    type="submit"
-                    disabled
-                >
-                    Send
-                </button>
+                    </div>
 
-            </form>
+                </form>
 
-        </div>
+            </div>
 
-    </section>
+        </section>
+
+    </aside>
 
 </div>
-
-<button
-    type="button"
-    class="chat-fab"
-    id="chatFab"
-    aria-label="Toggle GeoReason AI Assistant"
-    aria-controls="chatDrawer"
-    aria-expanded="false"
->
-    AI Assistant
-</button>
 
 {% endblock %}
 
