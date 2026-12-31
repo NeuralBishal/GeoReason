@@ -114,7 +114,6 @@ if __name__ == "__main__":
     except ImportError:
         subprocess.check_call([sys.executable, "-m", "pip", "install", "einops==0.3.0"])
         import einops
-
     from models.networks import define_G
 
     # 2) Select device.

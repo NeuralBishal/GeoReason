@@ -43,3 +43,10 @@ training/checkpoints/
 logs/
 # Local demonstration imagery
 static/samples/
+
+# Upstream BIT_CD & downloaded/large neural checkpoints
+BIT_CD/
+checkpoints/
+models/bit/*.pt
+models/siamese_resnet34/*.pt
+models/siamese_resnet34/*.joblib

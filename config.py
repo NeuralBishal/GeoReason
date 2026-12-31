@@ -28,6 +28,18 @@ class Config:
     MODEL_PATH = MODEL_DIR / "random_forest.joblib"
     MODEL_CONFIG_PATH = MODEL_DIR / "model_config.json"
 
+    BIT_MODEL_DIR = MODEL_DIR / "bit"
+    BIT_CHECKPOINT_PATH = BIT_MODEL_DIR / "best_ckpt.pt"
+    BIT_CONFIG_PATH = BIT_MODEL_DIR / "bit_config.json"
+
+    SIAMESE_MODEL_DIR = MODEL_DIR / "siamese_resnet34"
+    SIAMESE_MODEL_PATH = SIAMESE_MODEL_DIR / "siamese_resnet34.pt"
+    SIAMESE_CONFIG_PATH = SIAMESE_MODEL_DIR / "model_config.json"
+
+    UPLOAD_DIR = BASE_DIR / "uploads"
+    OUTPUT_DIR = BASE_DIR / "outputs"
+
+    # =====================================================
     # IMAGE CONFIGURATION
     IMAGE_SIZE = (256, 256)
     ALLOWED_EXTENSIONS = {
@@ -96,6 +108,10 @@ class Config:
             cls.RAW_DATA_DIR,
             cls.PROCESSED_DATA_DIR,
             cls.MODEL_DIR,
+            cls.BIT_MODEL_DIR,
+            cls.SIAMESE_MODEL_DIR,
+            cls.UPLOAD_DIR,
+            cls.OUTPUT_DIR
         ]
         for directory in directories:
             directory.mkdir(

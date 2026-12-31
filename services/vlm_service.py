@@ -32,7 +32,8 @@ class VLMService:
     # CONVERT NUMPY IMAGE INTO BASE64
 
     @staticmethod
-    def encode_image(image, max_dim=168):
+    def encode_image(image, max_dim=256):
+
         if not isinstance(image, np.ndarray):
             raise TypeError(
                 "Expected a NumPy image."
@@ -65,7 +66,7 @@ class VLMService:
         pil_image.save(
             buffer,
             format="JPEG",
-            quality=85
+            quality=92
         )
         encoded = base64.b64encode(
             buffer.getvalue()
@@ -309,9 +310,12 @@ class VLMService:
         overlay=None
     ):
         question = (
+            "Carefully inspect Image 1 (Before), Image 2 (After), and Image 3 (Overlay). "
+            "Be concrete and specific about what changed, where it is in the image "
+            "(upper/middle/lower, left/centre/right), and what stayed the same. "
             "Return ONLY valid JSON with keys: "
             "summary, before_appearance, new_structures, "
-            "object_counts (approximate count of new/changed buildings or structures), "
+            "object_counts (exact or best-effort count of new/removed/changed structures), "
             "vegetation_and_land, infrastructure_development, "
             "dominant_visual_region, visual_confidence (High/Medium/Low), "
             "confidence_reason. No markdown, no numerical percentages."

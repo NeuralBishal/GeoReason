@@ -122,9 +122,49 @@ def analyze_images():
         ) * 1000
 
         # RETRIEVE DETECTION ENGINE
-        engine = current_app.extensions[
-            "detection_engine"
-        ]
+        # ---------------------------------------------
+
+        detector = (
+            request.form.get("detector", "rf")
+            .strip()
+            .lower()
+        )
+
+        if detector == "rf":
+
+            engine = current_app.extensions[
+                "detection_engine"
+            ]
+
+        elif detector == "bit":
+
+            from core.bit_detection import get_bit_engine
+
+            try:
+                engine = get_bit_engine()
+            except FileNotFoundError as exc:
+                return jsonify({
+                    "success": False,
+                    "error": str(exc)
+                }), 503
+
+        elif detector == "siamese":
+
+            from core.siamese_detection import get_siamese_engine
+
+            try:
+                engine = get_siamese_engine()
+            except FileNotFoundError as exc:
+                return jsonify({
+                    "success": False,
+                    "error": str(exc)
+                }), 503
+
+        else:
+
+            raise ImageValidationError(
+                f"Unsupported detector '{detector}'. Choose 'rf', 'bit', or 'siamese'."
+            )
 
         # RUN CHANGE DETECTION
         result = engine.analyze(
@@ -281,6 +321,84 @@ def analyze_images():
             "error": str(error)
         }), 400
 
+
+# =========================================================
+# COMPARE ALL THREE MODELS (RF, SIAMESE, BIT)
+# =========================================================
+
+@analysis_bp.post("/compare-models")
+def compare_models():
+    """Run RF, Siamese ResNet34, and BIT on one image pair for comparison."""
+
+    before_file = request.files.get("before")
+    after_file = request.files.get("after")
+
+    try:
+        before, after, image_info = process_image_pair(before_file, after_file)
+    except ImageValidationError as error:
+        return jsonify({"success": False, "error": str(error)}), 400
+
+    from core.bit_detection import get_bit_engine
+    from core.siamese_detection import get_siamese_engine
+    from utils.image_utils import array_to_base64
+
+    engines = {
+        "rf": lambda: current_app.extensions["detection_engine"],
+        "siamese": get_siamese_engine,
+        "bit": get_bit_engine,
+    }
+
+    comparison = {}
+
+    for key, loader in engines.items():
+        try:
+            engine = loader()
+            res = engine.analyze(before, after)
+            overlay_img = generate_overlay(after, res["mask"])
+            comparison[key] = {
+                "success": True,
+                "model": res["model"],
+                "status": res["status"],
+                "change_percentage": round(res["change_percentage"], 4),
+                "changed_pixels": res["changed_pixels"],
+                "total_pixels": res["total_pixels"],
+                "location": res["location"],
+                "active_locations": res.get("active_locations", []),
+                "stability": res["stability"],
+                "disagreement_percentage": round(res["disagreement_percentage"], 4),
+                "votes": res["votes"],
+                "alignment_warning": res.get("alignment_warning"),
+                "inference_ms": round(res["inference_ms"], 2),
+                "overlay": array_to_base64(overlay_img),
+            }
+        except Exception as exc:
+            comparison[key] = {
+                "success": False,
+                "error": str(exc),
+            }
+
+    print("\n=== 3-MODEL COMPARISON ===")
+    for key, item in comparison.items():
+        if item.get("success"):
+            print(
+                f"[{key.upper()}] {item['model']} | "
+                f"change={item['change_percentage']:.2f}% ({item['changed_pixels']} px) | "
+                f"status={item['status']} | loc={item['location']} | "
+                f"active={item['active_locations']} | {item['inference_ms']}ms"
+            )
+        else:
+            print(f"[{key.upper()}] ERROR: {item.get('error')}")
+
+    response = jsonify({
+        "success": True,
+        "input_information": image_info,
+        "models": comparison,
+    })
+    response.headers["Cache-Control"] = "no-store"
+    return response, 200
+
+
+# =========================================================
 # RETRIEVE ANALYSIS EVIDENCE
 
 @analysis_bp.get("/analysis/<analysis_id>")
