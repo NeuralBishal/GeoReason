@@ -6,27 +6,19 @@ from flask import (
     request,
     session
 )
-
 from services.report_service import ReportService
 
-
-# =========================================================
 # REPORT BLUEPRINT
-# =========================================================
-
 report_bp = Blueprint(
     "report",
     __name__,
     url_prefix="/api/report"
 )
 
-
 @report_bp.get("/<analysis_id>")
 def export_report(analysis_id):
     """Export the analysis session as JSON or downloadable Markdown."""
-
     owner_id = session.get("owner_id")
-
     if not owner_id:
         return jsonify({
             "success": False,
@@ -35,7 +27,6 @@ def export_report(analysis_id):
 
     session_service = current_app.extensions["analysis_sessions"]
     analysis = session_service.get(analysis_id, owner_id)
-
     if analysis is None:
         return jsonify({
             "success": False,
@@ -43,7 +34,6 @@ def export_report(analysis_id):
         }), 404
 
     fmt = request.args.get("format", "json").strip().lower()
-
     if fmt == "markdown":
         md = ReportService.build_markdown_report(analysis_id, analysis)
         return Response(

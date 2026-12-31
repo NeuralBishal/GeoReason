@@ -89,11 +89,9 @@ if __name__ == "__main__":
 # %% Cell 6
 # Frozen BIT detector: replaces the Random Forest training cell.
 # Run this cell after the dataset-loading and helper-function cells.
-
 import os, sys, subprocess
 from pathlib import Path
 from types import SimpleNamespace
-
 import torch
 import torch.nn.functional as F
 from PIL import Image
@@ -201,15 +199,12 @@ def bit_tensor(img):
 @torch.inference_mode()
 def bit_probability(a, b):
     original_shape = a.shape[:2]
-
     if a.shape != b.shape:
         raise ValueError(f"Before/after shapes differ: {a.shape} vs {b.shape}")
 
     img_a = bit_tensor(a)
     img_b = bit_tensor(b)
-
     logits = net_G(img_a, img_b)
-
     if isinstance(logits, (tuple, list)):
         logits = logits[0]
 
@@ -220,7 +215,6 @@ def bit_probability(a, b):
 
     # Class 1 is the changed class in the official binary change-detection setup.
     probability = torch.softmax(logits, dim=1)[:, 1:2]
-
     if probability.shape[-2:] != original_shape:
         probability = F.interpolate(
             probability,
@@ -408,4 +402,3 @@ if __name__ == "__main__":
         controls=control([r['pair'] for r in final_rows])
     else:
         print('Enable RUN_FINAL in section 6 and run it first to score the 40 controls.')
-

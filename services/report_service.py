@@ -1,20 +1,15 @@
 from datetime import datetime, timezone
 
-
-# =========================================================
 # GEOREASON REPORT SERVICE
-# =========================================================
 
 class ReportService:
 
     @staticmethod
     def build_json_report(analysis_id, analysis):
         """Build a structured JSON report from an analysis session."""
-
         evidence = analysis["evidence"]
         vlm_caption = analysis.get("vlm_caption")
         history = analysis.get("history", [])
-
         return {
             "analysis_id": analysis_id,
             "generated_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -32,7 +27,6 @@ class ReportService:
     @staticmethod
     def build_markdown_report(analysis_id, analysis):
         """Build a human-readable Markdown report from an analysis session."""
-
         evidence = analysis["evidence"]
         meta = evidence["metadata"]
         detection = evidence["detection"]
@@ -40,7 +34,6 @@ class ReportService:
         reliability = evidence["reliability"]
         vlm_caption = analysis.get("vlm_caption")
         history = analysis.get("history", [])
-
         lines = [
             "# GeoReason Change Detection Report",
             "",
@@ -51,7 +44,6 @@ class ReportService:
             f"- **After Date:** {meta.get('after_date') or 'Not specified'}",
             "",
         ]
-
         if meta.get("report_text"):
             lines.extend([
                 "## Supplied Temporal Report / Field Notes",
@@ -77,7 +69,6 @@ class ReportService:
             evidence["reliability_summary"],
             "",
         ])
-
         if vlm_caption:
             lines.extend(["## VLM Visual Interpretation", ""])
             if vlm_caption.get("success"):
