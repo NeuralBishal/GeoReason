@@ -1,6 +1,5 @@
 # Web framework
 Flask
-Flask-Cors
 gunicorn
 
 # Machine learning
@@ -16,10 +15,8 @@ opencv-python-headless
 
 # Visualization
 matplotlib
-seaborn
 
 # Dataset management
-huggingface-hub
 requests
 tqdm
 
@@ -28,6 +25,3 @@ groq
 
 # Environment configuration
 python-dotenv
-
-# Testing
-pytest

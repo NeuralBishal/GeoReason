@@ -87,11 +87,9 @@ validation=benchmark(names,output='validation.csv')
 # %% Cell 6
 # Frozen BIT detector: replaces the Random Forest training cell.
 # Run this cell after the dataset-loading and helper-function cells.
-
 import os, sys, subprocess
 from pathlib import Path
 from types import SimpleNamespace
-
 import torch
 import torch.nn.functional as F
 from PIL import Image
@@ -127,7 +125,6 @@ if device.type == "cuda":
 CHECKPOINT_DIR = Path("checkpoints/BIT_LEVIR")
 CHECKPOINT_DIR.mkdir(parents=True, exist_ok=True)
 CHECKPOINT_PATH = CHECKPOINT_DIR / "best_ckpt.pt"
-
 if not CHECKPOINT_PATH.exists():
     try:
         import gdown
@@ -155,7 +152,6 @@ bit_args = SimpleNamespace(
     gpu_ids=[]
 )
 net_G = define_G(args=bit_args, gpu_ids=[])
-
 checkpoint = torch.load(CHECKPOINT_PATH, map_location="cpu")
 if "model_G_state_dict" not in checkpoint:
     raise KeyError(
@@ -199,15 +195,12 @@ def bit_tensor(img):
 @torch.inference_mode()
 def bit_probability(a, b):
     original_shape = a.shape[:2]
-
     if a.shape != b.shape:
         raise ValueError(f"Before/after shapes differ: {a.shape} vs {b.shape}")
 
     img_a = bit_tensor(a)
     img_b = bit_tensor(b)
-
     logits = net_G(img_a, img_b)
-
     if isinstance(logits, (tuple, list)):
         logits = logits[0]
 
@@ -218,7 +211,6 @@ def bit_probability(a, b):
 
     # Class 1 is the changed class in the official binary change-detection setup.
     probability = torch.softmax(logits, dim=1)[:, 1:2]
-
     if probability.shape[-2:] != original_shape:
         probability = F.interpolate(
             probability,
@@ -399,4 +391,3 @@ if RUN_FINAL:
     controls=control([r['pair'] for r in final_rows])
 else:
     print('Enable RUN_FINAL in section 6 and run it first to score the 40 controls.')
-
